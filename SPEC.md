@@ -1,6 +1,6 @@
 # SPEC: Buscador de procesos del SECOP II
 
-Versión 0.1 · 2026-12-21 · Primera versión (prueba) · Para construir con Claude Code
+Versión 0.2 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
 
 ## 1. Objetivo
 
@@ -21,7 +21,7 @@ Una página web pública, sin servidor ni registro, para buscar procesos de cont
 datos.gov.co (API Socrata)
       │  cada noche, GitHub Actions + Python
       ▼
-filtrar → normalizar → deduplicar → aplicar búsquedas guardadas
+limpiar → deduplicar → calcular estado → aplicar búsquedas guardadas
       │
       ▼
 processes.json + processes.xlsx + processes.csv + status.json
@@ -62,6 +62,9 @@ Licencia declarada: CC BY-SA 4.0. La página y los archivos descargables deben c
 8. Hay valores de relleno: "No Definido", "No definido", "No Defenido", "No Adjudicado", "No Aplica".
 9. La carga del 21 de diciembre llegaba hasta publicaciones del 16 de diciembre.
 10. `urlproceso` llega como objeto `{"url": "..."}` y a veces apunta a la página de inicio de sesión.
+11. `fecha_de_publicacion_del`, `fecha_de_ultima_publicaci` y `fecha_de_recepcion_de` ya vienen en hora de Colombia, sin indicarlo; coinciden con el portal. **No convertirlas.** Los campos `fecha_de_publicacion` y `fecha_de_publicacion_fase*` vienen 5 horas atrasados; no usarlos.
+12. Una fase anterior puede seguir como "Publicado" cuando la más reciente ya está en "Evaluación" (ejemplo: `CAR-CM-012-2026`). Por eso se deduplica antes de calcular el estado.
+13. Hay procesos vigentes publicados antes de 2025.
 
 ## 4. Búsquedas guardadas (sin nada quemado en el código)
 
@@ -106,6 +109,12 @@ Los términos son un punto de partida; el dueño los ajusta.
 - La misma lógica existe en Python y en JavaScript. Ambas se prueban con un solo archivo de casos: `tests/fixtures/matching_cases.json`.
 
 ## 5. Contenido de la base de datos
+
+**Descarga:** modalidades competitivas que cumplan `fecha_de_publicacion_del >= published_since` **o** `fecha_de_recepcion_de` futura. Se piden solo las columnas necesarias.
+- Páginas con orden estable (`$order=:id`), para no repetir ni saltar filas.
+- Antes de paginar se consulta `count(*)` con el mismo filtro. Si las filas recibidas difieren en más de 0,5%, el pipeline falla.
+
+**Orden del proceso:** descargar → limpiar → deduplicar → calcular estado → aplicar búsquedas → armar los conjuntos A y B.
 
 Unión de dos conjuntos:
 - **A.** Todos los procesos vigentes, de cualquier tema. Así la página sirve para otras personas.
@@ -211,9 +220,9 @@ README.md
 
 Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
-1. **Prueba de conexión.** Workflow mínimo que consulte una fila de la API desde GitHub Actions. *Si falla, parar:* el plan B es correr el pipeline en el computador del dueño y subir el resultado.
-2. **Pipeline en Python** con pruebas y datos de ejemplo guardados.
-3. **Exportación** a JSON, CSV y Excel.
+1. **Prueba de conexión. Hecha el 2026-12-22:** GitHub Actions leyó una fila de la API (HTTP 200 en 0,55 s). Si más adelante se bloquea el acceso, el plan B es correr el pipeline en el computador del dueño y subir el resultado.
+2. **Pipeline en Python** con pruebas y datos de ejemplo guardados. Incluye una corrida completa, manual, en GitHub Actions que mida filas, duración, memoria y tamaño. Salida: `processes.json` y `status.json`.
+3. **Exportación** a CSV y Excel.
 4. **Página** con filtros y descarga.
 5. **Mis búsquedas, consulta en vivo y "Actualizar mi Excel".**
 6. **Automatización diaria** y publicación en Pages.
@@ -224,6 +233,8 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 - [ ] "hidrologia", "HIDROLOGÍA" e "Hidrología" dan el mismo resultado.
 - [ ] Python y JavaScript pasan los mismos casos de coincidencia.
 - [ ] `CMA-007-2026`, que aparece en dos fases (`CO1.BDOS.11279010`), queda en una sola fila, con la fase "Presentación de oferta".
+- [ ] `CAR-CM-012-2026` queda en una sola fila, con el estado de su fase más reciente.
+- [ ] Las fechas de publicación y de cierre coinciden con las del portal, sin corrimiento de 5 horas.
 - [ ] Ningún proceso cancelado, en borrador o con cierre pasado aparece como vigente.
 - [ ] Los procesos sin fecha de cierre se ven aparte y no desaparecen.
 - [ ] Una persona sin cuenta descarga la base completa con un clic.
@@ -242,6 +253,6 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 ## 12. Por verificar
 
-- Acceso de GitHub Actions a datos.gov.co (tarea 1).
+- Que GitHub Actions soporte la descarga completa, no solo una fila (tarea 2).
 - Tamaño real de la base y duración del pipeline.
 - GitHub desactiva las tareas programadas de repositorios públicos tras 60 días sin actividad. Documentar en el README cómo reactivarla.
