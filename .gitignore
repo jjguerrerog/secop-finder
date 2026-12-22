@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Pruebas y cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Entornos
+.venv/
+venv/
+env/
+.env
+
+# Datos generados por el pipeline (se publican en Pages, no en git)
+site/data/
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
