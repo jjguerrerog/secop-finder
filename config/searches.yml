@@ -3,22 +3,62 @@ defaults:
   excluded_modalities:
     - Contratación régimen especial
     - Contratación directa
+  record_types:
+    information_request:
+      - Solicitud de información a los Proveedores
+    undetermined:
+      - Subasta de prueba
+
+synonyms:
+  - ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"]
+  - ["avenida torrencial", "avenidas torrenciales", "avalancha*", "creciente subita", "crecientes subitas"]
+  - ["ptap", "planta de tratamiento de agua potable", "plantas de tratamiento de agua potable"]
+  - ["ptar", "planta de tratamiento de aguas residuales", "plantas de tratamiento de aguas residuales"]
 
 searches:
   - id: hydrology
     name: Hidrología e hidráulica
     include: ["hidrolog*", "hidraulic*", "cuenca*", "caudal*", "batimetr*"]
-    exclude: ["hidrocarburo*", "electro hidraulic*", "gato hidraulic*"]
+    ignore_phrases:
+      - "red hidraulic*"
+      - "redes hidraulic*"
+      - "instalacion hidraulic*"
+      - "instalaciones hidraulic*"
+      - "excavadora hidraulic*"
+      - "excavadoras hidraulic*"
+      - "bomba hidraulic*"
+      - "bombas hidraulic*"
+      - "cilindro hidraulic*"
+      - "cilindros hidraulic*"
+      - "aceite hidraulic*"
+      - "aceites hidraulic*"
+      - "gato hidraulic*"
+      - "gatos hidraulic*"
+      - "electro hidraulic*"
+      - "concreto hidraulic*"
+      - "pavimento hidraulic*"
+      - "cuenca sedimentaria"
+      - "cuencas sedimentarias"
+    exclude: ["hidrocarburo*"]
     unspsc_prefixes: []
 
   - id: flood_risk
-    name: Inundaciones y gestión del riesgo
-    include: ["inundacion*", "gestion del riesgo", "control de crecientes"]
+    name: Inundaciones y movimientos en masa
+    include:
+      - "inundacion*"
+      - "control de crecientes"
+      - "avenida torrencial"
+      - "jarillon*"
+      - "dragado*"
+      - "mitigacion del riesgo"
+      - "movimiento en masa"
+    ignore_phrases: []
     exclude: ["seguros"]
     unspsc_prefixes: []
 
   - id: water_supply
     name: Acueducto y saneamiento
     include: ["acueducto*", "alcantarillado*", "agua potable", "ptap", "ptar"]
+    ignore_phrases: []
     exclude: []
     unspsc_prefixes: []

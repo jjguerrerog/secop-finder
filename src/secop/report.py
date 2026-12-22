@@ -1,18 +1,37 @@
-"""Markdown report of a build: counts, sizes and random samples per search."""
+"""Markdown report of a build: counts, sizes, term effects, samples and comparison.
+
+``build_report`` reads one output folder. With ``compare_dir`` and
+``compare_config`` it also compares, search by search, against another output
+built from the same download and the same ``--now`` (task 3, section 3).
+"""
 
 from __future__ import annotations
 
 import json
 import random
+from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from secop.config import PipelineConfig
-from secop.export import PROCESSES_FILE, STATUS_FILE
-from secop.matching import match_process
+from secop.export import CSV_FILE, PROCESSES_FILE, STATUS_FILE, XLSX_FILE, ColumnsSpec
+from secop.matching import (
+    IGNORED_BY_COMBINATION,
+    Search,
+    ignored_by,
+    is_excluded,
+    match_process,
+    normalize_text,
+    strip_unspsc_prefix,
+)
 
 DEFAULT_SAMPLE_SIZE = 10
+DEFAULT_COMPARE_SAMPLE_SIZE = 15
 DEFAULT_SEED = 20261222
+
+STATUS_KEYS = ("open", "no_deadline", "closed")
+RECORD_TYPE_KEYS = ("tender", "information_request", "undetermined")
 
 
 def _megabytes(value: int | None) -> str:
@@ -21,6 +40,29 @@ def _megabytes(value: int | None) -> str:
 
 def _cell(text: Any) -> str:
     return str(text or "").replace("|", "/").replace("\n", " ")
+
+
+def _read_output(data_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    status = json.loads((Path(data_dir) / STATUS_FILE).read_text(encoding="utf-8"))
+    payload = json.loads((Path(data_dir) / PROCESSES_FILE).read_text(encoding="utf-8"))
+    return status, payload["processes"]
+
+
+def _search_labels(search: Search, process: dict[str, Any]) -> list[str]:
+    matches = match_process(
+        [search], process["title"], process["description"], process["unspsc_codes"]
+    )
+    return matches[0].labels if matches else []
+
+
+def _members(
+    processes: Sequence[dict[str, Any]], search_id: str, since: str
+) -> dict[str, dict[str, Any]]:
+    return {
+        p["process_id"]: p
+        for p in processes
+        if search_id in p["matched_searches"] and (p["published_at"] or "") >= since
+    }
 
 
 def sample_matches(
@@ -34,30 +76,220 @@ def sample_matches(
     since = config.published_since.isoformat()
     samples: dict[str, list[dict[str, Any]]] = {}
     for search in config.searches:
-        candidates = [
-            p
-            for p in processes
-            if search.id in p["matched_searches"] and (p["published_at"] or "") >= since
-        ]
+        candidates = list(_members(processes, search.id, since).values())
         chosen = rng.sample(candidates, min(sample_size, len(candidates)))
-        rows = []
-        for process in chosen:
-            match = next(
-                m
-                for m in match_process(
-                    [search], process["title"], process["description"], process["unspsc_codes"]
-                )
-            )
-            rows.append(
+        samples[search.id] = [
+            {
+                "reference": p["reference"],
+                "title": p["title"],
+                "terms": _search_labels(search, p),
+                "deadline_status": p["deadline_status"],
+            }
+            for p in chosen
+        ]
+    return samples
+
+
+def removal_reason(search: Search | None, process: dict[str, Any]) -> str:
+    """Why ``process`` does not match ``search`` (the new configuration)."""
+    if search is None:
+        return "búsqueda eliminada"
+    texts = (normalize_text(process["title"]), normalize_text(process["description"]))
+    codes = [strip_unspsc_prefix(c) for c in process["unspsc_codes"]]
+    if is_excluded(search, texts):
+        hits = [t for t, p in search._exclude_patterns if any(p.search(x) for x in texts)]
+        return "exclude: " + ", ".join(hits)
+    phrase = ignored_by(search, texts, codes)
+    if phrase == IGNORED_BY_COMBINATION:
+        return "tapado por varias frases"
+    if phrase is not None:
+        return f"tapado por «{phrase}»"
+    return "ningún término de la configuración nueva"
+
+
+@dataclass
+class SearchComparison:
+    search_id: str
+    name: str
+    before: dict[str, int]
+    after: dict[str, int]
+    entered: list[dict[str, Any]]
+    left: list[dict[str, Any]]
+    entered_count: int
+    left_count: int
+
+
+def compare_outputs(
+    new_dir: Path,
+    new_config: PipelineConfig,
+    old_dir: Path,
+    old_config: PipelineConfig,
+    sample_size: int = DEFAULT_COMPARE_SAMPLE_SIZE,
+    seed: int = DEFAULT_SEED,
+) -> list[SearchComparison]:
+    """Per search: processes that enter and leave, with a fixed-seed sample of each.
+
+    Membership is ``search_id in matched_searches`` among processes published
+    since the new configuration's ``published_since``.
+    """
+    new_status, new_processes = _read_output(new_dir)
+    old_status, old_processes = _read_output(old_dir)
+    since = new_config.published_since.isoformat()
+    new_searches = {s.id: s for s in new_config.searches}
+    old_searches = {s.id: s for s in old_config.searches}
+    ids = list(new_searches) + [i for i in old_searches if i not in new_searches]
+    rng = random.Random(seed)
+    results = []
+    empty = {"total": 0, "open": 0, "no_deadline": 0}
+    for search_id in ids:
+        new_members = _members(new_processes, search_id, since)
+        old_members = _members(old_processes, search_id, since)
+        entered_ids = sorted(set(new_members) - set(old_members))
+        left_ids = sorted(set(old_members) - set(new_members))
+        entered = []
+        for pid in rng.sample(entered_ids, min(sample_size, len(entered_ids))):
+            process = new_members[pid]
+            entered.append({**process, "terms": _search_labels(new_searches[search_id], process)})
+        left = []
+        for pid in rng.sample(left_ids, min(sample_size, len(left_ids))):
+            process = old_members[pid]
+            old_search = old_searches.get(search_id)
+            left.append(
                 {
-                    "reference": process["reference"],
-                    "title": process["title"],
-                    "terms": list(match.matched_terms) + list(match.matched_unspsc_prefixes),
-                    "deadline_status": process["deadline_status"],
+                    **process,
+                    "terms": _search_labels(old_search, process) if old_search else [],
+                    "reason": removal_reason(new_searches.get(search_id), process),
                 }
             )
-        samples[search.id] = rows
-    return samples
+        name = (new_searches.get(search_id) or old_searches[search_id]).name
+        results.append(
+            SearchComparison(
+                search_id=search_id,
+                name=name,
+                before=old_status["searches"].get(search_id, empty),
+                after=new_status["searches"].get(search_id, empty),
+                entered=entered,
+                left=left,
+                entered_count=len(entered_ids),
+                left_count=len(left_ids),
+            )
+        )
+    return results
+
+
+def format_comparison(
+    comparisons: list[SearchComparison], old_label: str, sample_size: int, seed: int
+) -> list[str]:
+    lines = [
+        "",
+        f"## Comparación con {old_label}",
+        "",
+        "Misma descarga y mismo `--now`; solo cambia la configuración de búsquedas.",
+        "",
+        "| Búsqueda | Total antes | Total después | open antes | open después"
+        " | no_deadline antes | no_deadline después | Entran | Salen |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for c in comparisons:
+        lines.append(
+            f"| `{c.search_id}` {c.name} | {c.before['total']:,} | {c.after['total']:,}"
+            f" | {c.before['open']:,} | {c.after['open']:,}"
+            f" | {c.before['no_deadline']:,} | {c.after['no_deadline']:,}"
+            f" | {c.entered_count:,} | {c.left_count:,} |"
+        )
+    for c in comparisons:
+        lines += [
+            "",
+            f"### `{c.search_id}`: {c.entered_count:,} entran, {c.left_count:,} salen",
+            "",
+            f"Entran (hasta {sample_size} al azar, semilla {seed}; término de la configuración nueva):",
+            "",
+            "| Referencia | Entidad | Título | Término |",
+            "|---|---|---|---|",
+        ]
+        if not c.entered:
+            lines.append("| (ninguno) | | | |")
+        for p in c.entered:
+            lines.append(
+                f"| {_cell(p['reference'])} | {_cell(p['entity'])} | {_cell(p['title'])}"
+                f" | {_cell(', '.join(p['terms']))} |"
+            )
+        lines += [
+            "",
+            f"Salen (hasta {sample_size} al azar; término de la configuración anterior y motivo):",
+            "",
+            "| Referencia | Entidad | Título | Término anterior | Motivo |",
+            "|---|---|---|---|---|",
+        ]
+        if not c.left:
+            lines.append("| (ninguno) | | | | |")
+        for p in c.left:
+            lines.append(
+                f"| {_cell(p['reference'])} | {_cell(p['entity'])} | {_cell(p['title'])}"
+                f" | {_cell(', '.join(p['terms']))} | {_cell(p['reason'])} |"
+            )
+    return lines
+
+
+def format_term_effects(status: dict[str, Any], config: PipelineConfig) -> list[str]:
+    lines = [
+        "",
+        "### Efecto de cada término (procesos publicados desde published_since)",
+        "",
+        "«Único» = es el único término que coincide en esa búsqueda y no hay coincidencia por UNSPSC.",
+    ]
+    names = {s.id: s.name for s in config.searches}
+    for search_id, stats in status.get("search_terms", {}).items():
+        lines += [
+            "",
+            f"#### `{search_id}` {names.get(search_id, '')}",
+            "",
+            "| Término | Sinónimo de | Procesos | Único |",
+            "|---|---|---:|---:|",
+        ]
+        for row in stats["terms"]:
+            lines.append(
+                f"| `{row['term']}` | {('`' + row['source'] + '`') if row['source'] else ''}"
+                f" | {row['processes']:,} | {row['only_match']:,} |"
+            )
+        if stats["ignore_phrases"]:
+            lines += [
+                "",
+                "| Frase de `ignore_phrases` | Procesos que salen solo por ella |",
+                "|---|---:|",
+            ]
+            for row in stats["ignore_phrases"]:
+                lines.append(f"| `{row['phrase']}` | {row['processes_removed']:,} |")
+            lines.append(
+                f"| (combinación de varias frases) | {stats['ignore_phrases_combination_removed']:,} |"
+            )
+    return lines
+
+
+def format_columns(columns: ColumnsSpec) -> list[str]:
+    lines = [
+        "",
+        "### Columnas del Excel (hoja `Procesos`), en orden",
+        "",
+        "| # | Encabezado | Campo | Tipo |",
+        "|---:|---|---|---|",
+    ]
+    number = 0
+    for column in columns.user_columns:
+        number += 1
+        options = ", ".join(column.get("options", []))
+        lines.append(
+            f"| {number} | {column['header']} | (usuario) | {'lista: ' + options if options else 'texto libre'} |"
+        )
+    for column in columns.columns:
+        number += 1
+        lines.append(f"| {number} | {column['header']} | `{column['field']}` | {column['type']} |")
+    lines.append("")
+    lines.append(
+        "El CSV tiene las mismas columnas sin las tres del usuario, y una columna"
+        f" `{columns.raw['csv_url_header']}` después de `Enlace`."
+    )
+    return lines
 
 
 def build_report(
@@ -65,12 +297,13 @@ def build_report(
     config: PipelineConfig,
     sample_size: int = DEFAULT_SAMPLE_SIZE,
     seed: int = DEFAULT_SEED,
+    columns: ColumnsSpec | None = None,
+    compare_dir: Path | None = None,
+    compare_config: PipelineConfig | None = None,
+    compare_sample_size: int = DEFAULT_COMPARE_SAMPLE_SIZE,
 ) -> str:
-    """Read ``processes.json`` and ``status.json`` from ``data_dir`` and format a report."""
-    status = json.loads((Path(data_dir) / STATUS_FILE).read_text(encoding="utf-8"))
-    payload = json.loads((Path(data_dir) / PROCESSES_FILE).read_text(encoding="utf-8"))
-    processes = payload["processes"]
-
+    """Read the output in ``data_dir`` and format a Markdown report."""
+    status, processes = _read_output(data_dir)
     lines = [
         "## Resultado del pipeline",
         "",
@@ -91,10 +324,29 @@ def build_report(
         "| Estado | Todos los procesos únicos | En la salida |",
         "|---|---:|---:|",
     ]
-    for key in ("open", "no_deadline", "closed"):
+    for key in STATUS_KEYS:
         lines.append(
             f"| `{key}` | {status['deadline_status_all'][key]:,} | {status['deadline_status_output'][key]:,} |"
         )
+    if "record_type_output" in status:
+        lines += [
+            "",
+            "### Tipo de registro, modalidad y enlace",
+            "",
+            "«Vigentes» = conjunto A (`open`, y `no_deadline` de los últimos 30 días).",
+            "",
+            "| | En la salida | Vigentes |",
+            "|---|---:|---:|",
+        ]
+        for key in RECORD_TYPE_KEYS:
+            lines.append(
+                f"| `record_type` = `{key}` | {status['record_type_output'][key]:,}"
+                f" | {status['record_type_current'][key]:,} |"
+            )
+        lines += [
+            f"| Sin modalidad informada | {status['without_modality_output']:,} | {status['without_modality_current']:,} |",
+            f"| Sin enlace público | {status['without_url_output']:,} | {status['current_without_url']:,} |",
+        ]
     lines += [
         "",
         "### Búsquedas guardadas (procesos desde published_since)",
@@ -106,14 +358,19 @@ def build_report(
         lines.append(
             f"| `{search_id}` {counts['name']} | {counts['total']:,} | {counts['open']:,} | {counts['no_deadline']:,} |"
         )
+    lines += format_term_effects(status, config)
+    if columns is not None:
+        lines += format_columns(columns)
     lines += [
         "",
         "### Recursos",
         "",
         f"- Duración del pipeline: {status['duration_seconds']} s",
         f"- Memoria máxima (proceso Python): {status['peak_memory_mb']} MB",
-        f"- processes.json: {_megabytes(status['processes_json_bytes'])}",
-        f"- processes.json comprimido (gzip): {_megabytes(status['processes_json_gzip_bytes'])}",
+        f"- {PROCESSES_FILE}: {_megabytes(status['processes_json_bytes'])}",
+        f"- {PROCESSES_FILE} comprimido (gzip): {_megabytes(status['processes_json_gzip_bytes'])}",
+        f"- {CSV_FILE}: {_megabytes(status.get('processes_csv_bytes'))}",
+        f"- {XLSX_FILE}: {_megabytes(status.get('processes_xlsx_bytes'))}",
         "",
         f"### Muestra al azar (semilla {seed}, hasta {sample_size} por búsqueda)",
     ]
@@ -129,4 +386,11 @@ def build_report(
             lines.append(
                 f"| {_cell(row['reference'])} | {_cell(row['title'])} | {_cell(', '.join(row['terms']))} | {row['deadline_status']} |"
             )
+    if compare_dir is not None:
+        if compare_config is None:
+            raise ValueError("compare_config is required with compare_dir.")
+        comparisons = compare_outputs(
+            data_dir, config, compare_dir, compare_config, compare_sample_size, seed
+        )
+        lines += format_comparison(comparisons, f"`{compare_dir}`", compare_sample_size, seed)
     return "\n".join(lines) + "\n"

@@ -1,4 +1,4 @@
-"""Orchestration: download → clean → deduplicate → status → searches → sets A and B.
+"""Orchestration: download → clean → deduplicate → status → searches → sets A and B → files.
 
 Order from SPEC section 5. Outputs are written only after every step succeeds,
 so a failed download keeps the previous files (SPEC section 10).
@@ -25,15 +25,26 @@ from secop.client import (
     check_row_count,
 )
 from secop.config import PipelineConfig
-from secop.matching import match_process
+from secop.matching import (
+    IGNORED_BY_COMBINATION,
+    Search,
+    SearchMatch,
+    ignored_by,
+    match_search,
+    normalize_text,
+    strip_unspsc_prefix,
+)
 from secop.transform import (
     DEADLINE_CLOSED,
     DEADLINE_NO_DEADLINE,
     DEADLINE_OPEN,
     DEADLINE_STATUSES,
+    NO_MODALITY,
+    RECORD_TYPES,
     Deduplicator,
     clean_row,
     compute_deadline_status,
+    compute_record_type,
     is_current,
     is_published_since,
     strip_phase_suffixes,
@@ -42,6 +53,46 @@ from secop.transform import (
 logger = logging.getLogger(__name__)
 
 STATUS_SORT_ORDER = {DEADLINE_OPEN: 0, DEADLINE_NO_DEADLINE: 1, DEADLINE_CLOSED: 2}
+
+
+@dataclass
+class SearchStats:
+    """Section 3 of task 3: effect of each term and ignore phrase on one search.
+
+    Counted over the processes published since ``published_since`` (the
+    universe of set B), whether or not they end up in the output.
+    """
+
+    term_counts: dict[tuple[str, str | None], list[int]]  # (term, source) -> [matches, only]
+    ignored_counts: dict[str, int]  # phrase or IGNORED_BY_COMBINATION -> processes
+
+    @classmethod
+    def for_search(cls, search: Search) -> SearchStats:
+        return cls(
+            {(t.term, t.source): [0, 0] for t in search.terms},
+            {**{p: 0 for p in search.ignore_phrases}, IGNORED_BY_COMBINATION: 0},
+        )
+
+    def add_match(self, match: SearchMatch) -> None:
+        only = len(match.matched_terms) == 1 and not match.matched_unspsc_prefixes
+        for term in match.matched_terms:
+            counts = self.term_counts[(term.term, term.source)]
+            counts[0] += 1
+            counts[1] += int(only)
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "terms": [
+                {"term": term, "source": source, "processes": n, "only_match": only}
+                for (term, source), (n, only) in self.term_counts.items()
+            ],
+            "ignore_phrases": [
+                {"phrase": phrase, "processes_removed": n}
+                for phrase, n in self.ignored_counts.items()
+                if phrase != IGNORED_BY_COMBINATION
+            ],
+            "ignore_phrases_combination_removed": self.ignored_counts[IGNORED_BY_COMBINATION],
+        }
 
 
 @dataclass
@@ -57,6 +108,8 @@ class SelectionResult:
     matched_since_count: int
     latest_published_at: dt.datetime | None
     records_without_published_at: int
+    search_stats: dict[str, SearchStats] = field(default_factory=dict)
+    output_counts: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass
@@ -127,29 +180,46 @@ def select_records(
     config: PipelineConfig,
     now_local: dt.datetime,
 ) -> SelectionResult:
-    """Compute status and searches on deduplicated records and build sets A ∪ B."""
+    """Compute status and searches on deduplicated records and build sets A ∪ B.
+
+    Searches run on the title after its phase suffix is removed.
+    """
     records = list(deduplicator.records.values())
     strip_phase_suffixes(records, deduplicator.phase_names)
+    search_stats = {s.id: SearchStats.for_search(s) for s in config.searches}
 
     status_counts_all: Counter[str] = Counter()
     search_counts = {s.id: {"total": 0, DEADLINE_OPEN: 0, DEADLINE_NO_DEADLINE: 0} for s in config.searches}
     output_records: list[dict[str, Any]] = []
     current_count = matched_since_count = without_published = 0
+    current_ids: set[str] = set()
 
     for record in records:
         record["deadline_status"] = compute_deadline_status(
             record["status"], record["deadline_at"], now_local
         )
+        record["record_type"] = compute_record_type(record["modality"], config.record_types)
         status_counts_all[record["deadline_status"]] += 1
-        matches = match_process(
-            config.searches, record["title"], record["description"], record["unspsc_codes"]
-        )
+        texts = (normalize_text(record["title"]), normalize_text(record["description"]))
+        codes = [strip_unspsc_prefix(c) for c in record["unspsc_codes"]]
+        since = is_published_since(record, config.published_since)
+        matches: list[SearchMatch] = []
+        for search in config.searches:
+            match = match_search(search, texts, codes)
+            if match is not None:
+                matches.append(match)
+                if since:
+                    search_stats[search.id].add_match(match)
+            elif since and search.ignore_phrases:
+                reason = ignored_by(search, texts, codes)
+                if reason is not None:
+                    search_stats[search.id].ignored_counts[reason] += 1
         record["matched_searches"] = [m.search_id for m in matches]
         if record["published_at"] is None:
             without_published += 1
 
         in_set_a = is_current(record, now_local)
-        in_set_b = bool(matches) and is_published_since(record, config.published_since)
+        in_set_b = bool(matches) and since
         if in_set_b:
             matched_since_count += 1
             for match in matches:
@@ -159,12 +229,22 @@ def select_records(
                     counts[record["deadline_status"]] += 1
         if in_set_a:
             current_count += 1
+            current_ids.add(record["process_id"])
         if in_set_a or in_set_b:
             output_records.append(record)
 
     sort_output(output_records)
     status_counts_output = Counter(r["deadline_status"] for r in output_records)
     published_dates = [r["published_at"] for r in output_records if r["published_at"]]
+    current_records = [r for r in output_records if r["process_id"] in current_ids]
+    output_counts = {
+        "record_type_output": _count_record_types(output_records),
+        "record_type_current": _count_record_types(current_records),
+        "without_modality_output": sum(r["modality"] == NO_MODALITY for r in output_records),
+        "without_modality_current": sum(r["modality"] == NO_MODALITY for r in current_records),
+        "without_url_output": sum(not r["url"] for r in output_records),
+        "current_without_url": sum(not r["url"] for r in current_records),
+    }
     return SelectionResult(
         output_records=output_records,
         unique_processes=len(records),
@@ -175,7 +255,14 @@ def select_records(
         matched_since_count=matched_since_count,
         latest_published_at=max(published_dates) if published_dates else None,
         records_without_published_at=without_published,
+        search_stats=search_stats,
+        output_counts=output_counts,
     )
+
+
+def _count_record_types(records: Iterable[dict[str, Any]]) -> dict[str, int]:
+    counts = Counter(r["record_type"] for r in records)
+    return {key: counts.get(key, 0) for key in RECORD_TYPES}
 
 
 def process_pages(pages: Iterable[list[dict[str, Any]]]) -> Deduplicator:
@@ -192,16 +279,19 @@ def run_build(
     output_dir: Path,
     client: SocrataClient,
     now_local: dt.datetime,
+    columns: export.ColumnsSpec,
     page_size: int = DEFAULT_PAGE_SIZE,
     cache_dir: Path | None = None,
     dry_run: bool = False,
 ) -> BuildSummary:
-    """Run the whole pipeline and write ``processes.json`` and ``status.json``.
+    """Run the whole pipeline and write the JSON, CSV, Excel and status files.
 
     Parameters
     ----------
     now_local : datetime
         Naive Colombia time used for "future deadline" and the 30-day window.
+    columns : ColumnsSpec
+        ``config/columns.json``, for the CSV and Excel files.
     dry_run : bool
         Log the query and the files that would be written, without network or disk.
 
@@ -209,6 +299,8 @@ def run_build(
     ------
     secop.client.SocrataError
         Download failed or the row count did not match; nothing is written.
+        Any other error while building the files also leaves the previous
+        outputs untouched, because files are written only at the end.
     """
     started = time.perf_counter()
     where = build_where_clause(config.published_since, config.excluded_modalities, now_local)
@@ -227,8 +319,23 @@ def run_build(
 
     selection = select_records(deduplicator, config, now_local)
     generated_at = export.format_local_datetime(now_local)
+    records = selection.output_records
     payload = export.encode_json(
-        export.build_processes_payload(selection.output_records, generated_at, client.last_modified)
+        export.build_processes_payload(records, generated_at, client.last_modified)
+    )
+    search_names = {s.id: s.name for s in config.searches}
+    csv_bytes = export.build_csv(records, columns, search_names)
+    xlsx_bytes = export.build_xlsx(
+        records,
+        columns,
+        search_names,
+        export.WorkbookInfo(
+            generated_at=now_local,
+            source_last_modified=client.last_modified,
+            latest_published_at=selection.latest_published_at,
+            published_since=config.published_since,
+            searches=[(s.id, s.name) for s in config.searches],
+        ),
     )
     status: dict[str, Any] = {
         "generated_at": generated_at,
@@ -237,6 +344,8 @@ def run_build(
             "published_since": config.published_since.isoformat(),
             "excluded_modalities": list(config.excluded_modalities),
             "searches": [s.id for s in config.searches],
+            "record_types": {k: list(v) for k, v in config.record_types.items()},
+            "synonym_groups": len(config.synonyms),
             "page_size": page_size,
             "row_count_tolerance": ROW_COUNT_TOLERANCE,
             "where": where,
@@ -251,14 +360,26 @@ def run_build(
         "set_b_matched_since": selection.matched_since_count,
         "deadline_status_all": selection.status_counts_all,
         "deadline_status_output": selection.status_counts_output,
+        **selection.output_counts,
         "searches": {
             s.id: {"name": s.name, **selection.search_counts[s.id]} for s in config.searches
         },
+        "search_terms": {s.id: selection.search_stats[s.id].as_dict() for s in config.searches},
         "latest_published_at": export.format_local_datetime(selection.latest_published_at),
         "processes_json_bytes": len(payload),
         "processes_json_gzip_bytes": export.gzip_size(payload),
+        "processes_csv_bytes": len(csv_bytes),
+        "processes_xlsx_bytes": len(xlsx_bytes),
         "duration_seconds": round(time.perf_counter() - started, 1),
         "peak_memory_mb": peak_memory_mb(),
     }
-    export.write_outputs(output_dir, payload, status)
+    export.write_outputs(
+        output_dir,
+        {
+            export.PROCESSES_FILE: payload,
+            export.CSV_FILE: csv_bytes,
+            export.XLSX_FILE: xlsx_bytes,
+        },
+        status,
+    )
     return BuildSummary(status=status)

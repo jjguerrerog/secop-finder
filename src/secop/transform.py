@@ -23,7 +23,16 @@ ALLOWED_URL_DOMAIN = "secop.gov.co"
 LOGIN_PATH_MARKER = "/sts/users/login"
 
 # SPEC 3.2, point 8, compared after normalize_text().
-FILLER_VALUES = frozenset({"no definido", "no defenido", "no adjudicado", "no aplica"})
+FILLER_VALUES = frozenset(
+    {"no definido", "no defenido", "no adjudicado", "no aplica", "no especificado"}
+)
+# SPEC section 5: an empty or filler modality is kept with this label.
+NO_MODALITY = "Sin modalidad informada"
+
+RECORD_TYPE_INFORMATION_REQUEST = "information_request"
+RECORD_TYPE_UNDETERMINED = "undetermined"
+RECORD_TYPE_TENDER = "tender"
+RECORD_TYPES = (RECORD_TYPE_TENDER, RECORD_TYPE_INFORMATION_REQUEST, RECORD_TYPE_UNDETERMINED)
 
 DEADLINE_OPEN = "open"
 DEADLINE_NO_DEADLINE = "no_deadline"
@@ -148,6 +157,28 @@ def strip_phase_suffix(reference: str | None, phase_names: frozenset[str]) -> st
         result = parts[0]
 
 
+def clean_modality(value: Any) -> str:
+    """Modality text, or :data:`NO_MODALITY` when empty or a filler value."""
+    return clean_text(value) or NO_MODALITY
+
+
+def compute_record_type(
+    modality: str | None, record_types: Mapping[str, Iterable[str]]
+) -> str:
+    """``information_request``, ``undetermined`` or ``tender`` (SPEC section 5).
+
+    Modality lists come from ``defaults.record_types`` in ``searches.yml`` and
+    are compared after :func:`normalize_text`. No modality name lives in code.
+    """
+    if modality is None or modality == NO_MODALITY:
+        return RECORD_TYPE_UNDETERMINED
+    normalized = normalize_text(modality)
+    for record_type in (RECORD_TYPE_INFORMATION_REQUEST, RECORD_TYPE_UNDETERMINED):
+        if normalized in {normalize_text(m) for m in record_types.get(record_type, ())}:
+            return record_type
+    return RECORD_TYPE_TENDER
+
+
 def row_sort_number(row_id: str | None) -> int:
     """Numeric tail of ``id_del_proceso`` (``CO1.REQ.11525887`` → 11525887), for ties."""
     if not row_id:
@@ -159,22 +190,23 @@ def row_sort_number(row_id: str | None) -> int:
 def clean_row(raw: Mapping[str, Any]) -> dict[str, Any]:
     """Map one source row to the output columns of SPEC section 5.
 
-    ``reference`` keeps the phase suffix here; it is removed after all phase
-    names are known (:func:`strip_phase_suffixes`). ``deadline_status`` and
-    ``matched_searches`` are filled later.
+    ``reference`` and ``title`` keep the phase suffix here; it is removed after
+    all phase names are known (:func:`strip_phase_suffixes`). ``record_type``,
+    ``deadline_status`` and ``matched_searches`` are filled later.
     """
     portfolio_id = clean_text(raw.get("id_del_portafolio"))
     row_id = clean_text(raw.get("id_del_proceso"))
     return {
         "process_id": portfolio_id or row_id,
         "reference": clean_text(raw.get("referencia_del_proceso")),
+        "record_type": None,
         "entity": clean_text(raw.get("entidad")),
         "entity_tax_id": clean_text(raw.get("nit_entidad")),
         "department": clean_text(raw.get("departamento_entidad")),
         "city": clean_text(raw.get("ciudad_entidad")),
         "title": clean_text(raw.get("nombre_del_procedimiento")),
         "description": clean_text(raw.get("descripci_n_del_procedimiento")),
-        "modality": clean_text(raw.get("modalidad_de_contratacion")),
+        "modality": clean_modality(raw.get("modalidad_de_contratacion")),
         "contract_type": clean_text(raw.get("tipo_de_contrato")),
         "phase": clean_text(raw.get("fase")),
         "status": clean_text(raw.get("estado_del_procedimiento")),
@@ -240,10 +272,12 @@ def deduplicate(records: Iterable[dict[str, Any]]) -> Deduplicator:
 def strip_phase_suffixes(
     records: Iterable[dict[str, Any]], phase_names: Iterable[str]
 ) -> None:
-    """Remove phase suffixes from ``reference`` in place (see :func:`strip_phase_suffix`)."""
+    """Remove phase suffixes from ``reference`` and ``title`` in place
+    (see :func:`strip_phase_suffix`)."""
     known = frozenset(normalize_text(p) for p in phase_names if p)
     for record in records:
         record["reference"] = strip_phase_suffix(record["reference"], known)
+        record["title"] = strip_phase_suffix(record["title"], known)
 
 
 def compute_deadline_status(

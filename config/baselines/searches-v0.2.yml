@@ -1,0 +1,24 @@
+defaults:
+  published_since: 2025-01-01
+  excluded_modalities:
+    - Contratación régimen especial
+    - Contratación directa
+
+searches:
+  - id: hydrology
+    name: Hidrología e hidráulica
+    include: ["hidrolog*", "hidraulic*", "cuenca*", "caudal*", "batimetr*"]
+    exclude: ["hidrocarburo*", "electro hidraulic*", "gato hidraulic*"]
+    unspsc_prefixes: []
+
+  - id: flood_risk
+    name: Inundaciones y gestión del riesgo
+    include: ["inundacion*", "gestion del riesgo", "control de crecientes"]
+    exclude: ["seguros"]
+    unspsc_prefixes: []
+
+  - id: water_supply
+    name: Acueducto y saneamiento
+    include: ["acueducto*", "alcantarillado*", "agua potable", "ptap", "ptar"]
+    exclude: []
+    unspsc_prefixes: []

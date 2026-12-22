@@ -9,11 +9,14 @@ from typing import Any
 
 import pytest
 
-from conftest import FIXTURE_NOW, REPO_ROOT
+from conftest import COLUMNS_PATH, FIXTURE_NOW, REAL_CONFIG_PATH, REPO_ROOT
 from secop.client import SocrataError
-from secop.export import OUTPUT_COLUMNS
+from secop.config import load_config
+from secop.export import OUTPUT_COLUMNS, load_columns
 from secop.matching import normalize_text
 from secop.pipeline import run_build
+
+OUTPUT_FILES = ("processes.json", "processes.csv", "processes.xlsx", "status.json")
 
 
 class FakeClient:
@@ -39,8 +42,20 @@ class FakeClient:
 
 def build(tmp_path: Path, config, rows, **client_kwargs) -> dict[str, Any]:
     client = FakeClient(rows, **client_kwargs)
-    summary = run_build(config, tmp_path, client, FIXTURE_NOW, page_size=20)
+    summary = run_build(config, tmp_path, client, FIXTURE_NOW, load_columns(COLUMNS_PATH), page_size=20)
     return summary.status
+
+
+def with_recent_jack_rows(rows: list[dict[str, Any]], fixture_groups) -> list[dict[str, Any]]:
+    """Fixture rows plus the "gato hidráulico" rows re-dated to 2026, so they
+    fall inside published_since (the originals are from 2017-2019)."""
+    jack_ids = {r["id_del_proceso"] for r in fixture_groups["text_gato_hidraulico"]}
+    result = []
+    for row in rows:
+        if row["id_del_proceso"] in jack_ids:
+            row = {**row, "fecha_de_publicacion_del": "2026-06-01T10:00:00.000"}
+        result.append(row)
+    return result
 
 
 def read_processes(tmp_path: Path) -> list[dict[str, Any]]:
@@ -58,7 +73,42 @@ def test_build_writes_json_with_spec_columns(tmp_path, config, fixture_rows) -> 
     assert saved_status["rows_received"] == len(fixture_rows) == status["rows_expected"]
     assert saved_status["output_processes"] == len(payload["processes"])
     assert set(saved_status["searches"]) == {"hydrology", "flood_risk", "water_supply"}
+    for name in OUTPUT_FILES:
+        assert (tmp_path / name).stat().st_size > 0
+    assert saved_status["processes_csv_bytes"] == (tmp_path / "processes.csv").stat().st_size
+    assert saved_status["processes_xlsx_bytes"] == (tmp_path / "processes.xlsx").stat().st_size
 
+
+def test_status_counts_record_types_modality_and_links(tmp_path, config, fixture_rows) -> None:
+    status = build(tmp_path, config, fixture_rows)
+    processes = read_processes(tmp_path)
+    types = status["record_type_output"]
+    assert sum(types.values()) == len(processes)
+    assert types["information_request"] > 0 and types["undetermined"] > 0 and types["tender"] > 0
+    assert status["without_modality_output"] == sum(p["modality"] == "Sin modalidad informada" for p in processes)
+    assert status["without_modality_output"] > 0
+    assert status["without_url_output"] == sum(not p["url"] for p in processes)
+    assert 0 < status["current_without_url"] <= status["set_a_current"]
+    assert sum(status["record_type_current"].values()) == status["set_a_current"]
+    for process in processes:
+        if process["modality"] == "Sin modalidad informada":
+            assert process["record_type"] == "undetermined"
+
+
+def test_status_reports_term_and_phrase_effects(tmp_path, config, fixture_rows, fixture_groups) -> None:
+    status = build(tmp_path, config, with_recent_jack_rows(fixture_rows, fixture_groups))
+    terms = status["search_terms"]["hydrology"]
+    assert [t["term"] for t in terms["terms"]][:2] == ["hidrolog*", "hidraulic*"]
+    assert all(t["only_match"] <= t["processes"] for t in terms["terms"])
+    assert sum(t["processes"] for t in terms["terms"]) >= status["searches"]["hydrology"]["total"]
+    assert [p["phrase"] for p in terms["ignore_phrases"]] == ["gato hidraulic*"]
+    # Fixture group text_gato_hidraulico: "gato hidráulico" as the only hit.
+    assert terms["ignore_phrases"][0]["processes_removed"] == 3
+    assert terms["ignore_phrases_combination_removed"] == 0
+    water = status["search_terms"]["water_supply"]["terms"]
+    assert {"term": "sistema de abastecimiento de agua", "source": "acueducto*"} in [
+        {"term": t["term"], "source": t["source"]} for t in water
+    ]
 
 def test_one_row_per_process_and_reference_cases(tmp_path, config, fixture_rows) -> None:
     build(tmp_path, config, fixture_rows)
@@ -103,13 +153,30 @@ def test_no_open_process_is_cancelled_draft_or_past(tmp_path, config, fixture_ro
 def test_failed_download_keeps_previous_output(tmp_path, config, fixture_rows) -> None:
     """SPEC §10: a failed download does not replace the published data."""
     build(tmp_path, config, fixture_rows)
-    before = {name: (tmp_path / name).read_bytes() for name in ("processes.json", "status.json")}
+    before = {name: (tmp_path / name).read_bytes() for name in OUTPUT_FILES}
     with pytest.raises(SocrataError):
         build(tmp_path, config, fixture_rows, fail_on_page=2)
     with pytest.raises(SocrataError, match="Expected"):
         build(tmp_path, config, fixture_rows, count=len(fixture_rows) * 2)
-    after = {name: (tmp_path / name).read_bytes() for name in ("processes.json", "status.json")}
+    after = {name: (tmp_path / name).read_bytes() for name in OUTPUT_FILES}
     assert before == after
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_failure_while_building_files_keeps_previous_output(tmp_path, config, fixture_rows, monkeypatch) -> None:
+    """The four files are written only if everything before them succeeded."""
+    from secop import export
+
+    build(tmp_path, config, fixture_rows)
+    before = {name: (tmp_path / name).read_bytes() for name in OUTPUT_FILES}
+
+    def broken_xlsx(*args, **kwargs):
+        raise RuntimeError("simulated Excel failure")
+
+    monkeypatch.setattr(export, "build_xlsx", broken_xlsx)
+    with pytest.raises(RuntimeError):
+        build(tmp_path, config, fixture_rows)
+    assert before == {name: (tmp_path / name).read_bytes() for name in OUTPUT_FILES}
     assert not list(tmp_path.glob("*.tmp"))
 
 
@@ -117,18 +184,68 @@ def test_report_lists_samples_with_matched_terms(tmp_path, config, fixture_rows)
     from secop.report import build_report
 
     build(tmp_path, config, fixture_rows)
-    report = build_report(tmp_path, config, sample_size=3, seed=1)
+    report = build_report(tmp_path, config, sample_size=3, seed=1, columns=load_columns(COLUMNS_PATH))
     assert "Filas esperadas (count)" in report
     assert "#### `hydrology`" in report and "#### `flood_risk`" in report
     assert "| CMA-007-2026 |" in report or "hidraulic*" in report
+    assert "| 1 | Marca | (usuario) |" in report
+    assert "`gato hidraulic*`" in report and "processes.xlsx" in report
 
 
-def test_no_thematic_terms_in_source_code(config) -> None:
-    """SPEC §10: no search terms in src/ (site/*.js is checked from task 4 on)."""
-    stems = {
-        normalize_text(term).rstrip("*")
-        for search in config.searches
-        for term in search.include + search.exclude
+def test_report_compares_two_configurations_on_same_rows(tmp_path, config, fixture_rows, fixture_groups) -> None:
+    """Task 3, section 3: same rows and same now, only the searches change."""
+    from secop.config import parse_config
+    from secop.report import build_report, compare_outputs
+
+    old_config = parse_config(
+        {
+            "defaults": {"published_since": "2025-01-01", "excluded_modalities": list(config.excluded_modalities)},
+            "searches": [
+                {"id": "hydrology", "name": "Hidrología", "include": ["hidrolog*", "hidraulic*"], "exclude": ["hidrocarburo*"]},
+                {"id": "flood_risk", "name": "Inundaciones", "include": ["inundacion*"]},
+            ],
+        }
+    )
+    old_dir, new_dir = tmp_path / "old", tmp_path / "new"
+    rows = with_recent_jack_rows(fixture_rows, fixture_groups)
+    build(old_dir, old_config, rows)
+    build(new_dir, config, rows)
+    comparisons = {c.search_id: c for c in compare_outputs(new_dir, config, old_dir, old_config, sample_size=15, seed=1)}
+    assert set(comparisons) == {"hydrology", "flood_risk", "water_supply"}
+    hydrology = comparisons["hydrology"]
+    # "gato hidráulico" processes leave because of the new ignore phrase.
+    assert hydrology.left_count >= 1
+    assert any("gato hidraulic*" in p["reason"] for p in hydrology.left)
+    assert comparisons["water_supply"].left_count == 0
+    assert comparisons["water_supply"].entered_count == comparisons["water_supply"].after["total"]
+    for c in comparisons.values():
+        assert len(c.entered) == min(15, c.entered_count)
+        assert c.after["total"] - c.before["total"] == c.entered_count - c.left_count
+    report = build_report(new_dir, config, compare_dir=old_dir, compare_config=old_config, seed=1)
+    assert "## Comparación con" in report and "| Referencia | Entidad | Título | Término |" in report
+    # Fixed seed: same report twice.
+    assert report == build_report(new_dir, config, compare_dir=old_dir, compare_config=old_config, seed=1)
+
+
+def _real_config_words() -> set[str]:
+    """Terms, phrases, synonyms and modality names of the real searches.yml."""
+    real = load_config(REAL_CONFIG_PATH)
+    words = {
+        term
+        for search in real.searches
+        for term in search.include + search.exclude + search.ignore_phrases
+    }
+    words.update(member for group in real.synonyms for member in group)
+    words.update(real.excluded_modalities)
+    words.update(m for modalities in real.record_types.values() for m in modalities)
+    return {normalize_text(w).rstrip("*").strip() for w in words}
+
+
+def test_no_thematic_terms_or_modalities_in_source_code(config) -> None:
+    """SPEC §10: no search terms in src/ (site/*.js is checked from task 4 on).
+    Task 3: no modality names in src/ either."""
+    stems = _real_config_words() | {
+        normalize_text(t).rstrip("*") for s in config.searches for t in s.include + s.exclude
     }
     offenders = []
     for path in (REPO_ROOT / "src").rglob("*.py"):

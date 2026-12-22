@@ -11,7 +11,13 @@ from secop.transform import (
     DEADLINE_CLOSED,
     DEADLINE_NO_DEADLINE,
     DEADLINE_OPEN,
+    NO_MODALITY,
+    RECORD_TYPE_INFORMATION_REQUEST,
+    RECORD_TYPE_TENDER,
+    RECORD_TYPE_UNDETERMINED,
+    clean_modality,
     clean_row,
+    compute_record_type,
     clean_text,
     compute_deadline_status,
     deduplicate,
@@ -42,7 +48,8 @@ def _deduplicated(rows):
 
 
 @pytest.mark.parametrize(
-    "value", ["No Definido", "No definido", "No Defenido", "No Adjudicado", "No Aplica", "  ", "", None]
+    "value",
+    ["No Definido", "No definido", "No Defenido", "No Adjudicado", "No Aplica", "No Especificado", "  ", "", None],
 )
 def test_filler_values_become_empty(value) -> None:
     assert clean_text(value) is None
@@ -50,8 +57,46 @@ def test_filler_values_become_empty(value) -> None:
 
 def test_other_text_is_kept() -> None:
     assert clean_text("  Bogotá ") == "Bogotá"
-    # Not in SPEC 3.2 point 8, so it is kept (reported as a difference).
-    assert clean_text("No Especificado") == "No Especificado"
+
+
+@pytest.mark.parametrize("value", [None, "", "No Definido", "No Especificado"])
+def test_missing_modality_gets_label(value) -> None:
+    assert clean_modality(value) == NO_MODALITY == "Sin modalidad informada"
+
+
+RECORD_TYPES_CONFIG = {
+    "information_request": ("Solicitud de información a los Proveedores",),
+    "undetermined": ("Subasta de prueba",),
+}
+
+
+@pytest.mark.parametrize(
+    ("modality", "expected"),
+    [
+        ("Solicitud de información a los Proveedores", RECORD_TYPE_INFORMATION_REQUEST),
+        ("SOLICITUD DE INFORMACION A LOS PROVEEDORES", RECORD_TYPE_INFORMATION_REQUEST),
+        ("Subasta de prueba", RECORD_TYPE_UNDETERMINED),
+        (NO_MODALITY, RECORD_TYPE_UNDETERMINED),
+        (None, RECORD_TYPE_UNDETERMINED),
+        ("Licitación pública", RECORD_TYPE_TENDER),
+    ],
+)
+def test_record_type(modality, expected) -> None:
+    assert compute_record_type(modality, RECORD_TYPES_CONFIG) == expected
+
+
+def test_record_type_without_config_lists() -> None:
+    assert compute_record_type("Subasta de prueba", {}) == RECORD_TYPE_TENDER
+    assert compute_record_type(NO_MODALITY, {}) == RECORD_TYPE_UNDETERMINED
+
+
+def test_fixture_modalities_and_contract_types(fixture_rows) -> None:
+    records = [clean_row(r) for r in fixture_rows]
+    assert all(r["modality"] for r in records)
+    assert sum(r["modality"] == NO_MODALITY for r in records) == sum(
+        r.get("modalidad_de_contratacion") == "No Definido" for r in fixture_rows
+    )
+    assert not any(r["contract_type"] == "No Especificado" for r in records)
 
 
 def test_dates_are_not_converted() -> None:
@@ -106,6 +151,17 @@ def test_split_trailing_parenthetical_nested() -> None:
 )
 def test_strip_phase_suffix(reference: str, expected: str) -> None:
     assert strip_phase_suffix(reference, PHASES) == expected
+
+
+def test_title_loses_phase_suffix_with_same_rule() -> None:
+    records = [
+        {"reference": "CMA-1 (Presentación de oferta)", "title": "Estudio de la cuenca (Presentación de oferta)"},
+        {"reference": "X", "title": "Obra (26)"},
+        {"reference": "Y", "title": None},
+    ]
+    strip_phase_suffixes(records, ["Presentación de oferta"])
+    assert [r["title"] for r in records] == ["Estudio de la cuenca", "Obra (26)", None]
+    assert records[0]["reference"] == "CMA-1"
 
 
 def test_fixture_references_lose_phase_suffix(fixture_groups) -> None:

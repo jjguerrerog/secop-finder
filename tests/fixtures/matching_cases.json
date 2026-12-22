@@ -1,5 +1,5 @@
 {
-  "description": "Casos de coincidencia de SPEC sección 4. Los usan las pruebas de Python y, desde la tarea 5, las de JavaScript.",
+  "description": "Casos de coincidencia de SPEC sección 4. Los usan las pruebas de Python y, desde la tarea 5, las de JavaScript. Este archivo trae sus propias búsquedas y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso se evalúa con las búsquedas de su campo 'searches' o, si no lo tiene, con 'default_searches'. Un sinónimo se informa como 'palabra (sinónimo de término)'.",
   "normalization": [
     {"input": "HIDROLOGÍA", "expected": "hidrologia"},
     {"input": "Hidrología", "expected": "hidrologia"},
@@ -9,6 +9,20 @@
     {"input": "HIDRÁULICO", "expected": "hidraulico"},
     {"input": "", "expected": ""}
   ],
+  "masking": [
+    {"name": "prefix phrase consumes the whole word", "text": "Red hidráulica rural", "phrases": ["red hidraulic*"], "expected": "\u0000 rural"},
+    {"name": "prefix phrase consumes a plural", "text": "redes hidraulicas rurales", "phrases": ["redes hidraulic*"], "expected": "\u0000 rurales"},
+    {"name": "overlapping phrases are merged", "text": "planta de tratamiento de agua potable", "phrases": ["planta de tratamiento", "tratamiento de agua potable"], "expected": "\u0000"},
+    {"name": "same phrases in the other order", "text": "planta de tratamiento de agua potable", "phrases": ["tratamiento de agua potable", "planta de tratamiento"], "expected": "\u0000"},
+    {"name": "two separate spans", "text": "red hidraulica y red hidraulica", "phrases": ["red hidraulic*"], "expected": "\u0000 y \u0000"},
+    {"name": "phrase must start a word", "text": "subred hidraulica", "phrases": ["red hidraulic*"], "expected": "subred hidraulica"},
+    {"name": "nothing to mask", "text": "modelacion hidraulica", "phrases": ["red hidraulic*"], "expected": "modelacion hidraulica"}
+  ],
+  "synonyms": [
+    ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"],
+    ["avenida torrencial", "avenidas torrenciales", "avalancha*"]
+  ],
+  "default_searches": ["hydrology", "flood_risk", "water_supply", "unspsc_only", "accented_terms"],
   "searches": [
     {
       "id": "hydrology",
@@ -44,6 +58,59 @@
       "include": ["Batimetría*", "CONTROL DE CRECIENTES"],
       "exclude": [],
       "unspsc_prefixes": []
+    },
+    {
+      "id": "masked",
+      "name": "Con frases tapadas",
+      "include": ["hidraulic*", "cuenca*", "agua potable"],
+      "ignore_phrases": ["red hidraulic*", "redes hidraulic*", "cuenca sedimentaria", "planta de tratamiento", "tratamiento de agua potable", "tuberia de hidrocarburos"],
+      "exclude": ["hidrocarburo*"],
+      "unspsc_prefixes": ["8115"]
+    },
+    {
+      "id": "masked_reordered",
+      "name": "Las mismas frases en otro orden",
+      "include": ["hidraulic*", "cuenca*", "agua potable"],
+      "ignore_phrases": ["tuberia de hidrocarburos", "tratamiento de agua potable", "planta de tratamiento", "cuenca sedimentaria", "redes hidraulic*", "red hidraulic*"],
+      "exclude": ["hidrocarburo*"],
+      "unspsc_prefixes": ["8115"]
+    },
+    {
+      "id": "landslide_a",
+      "name": "Sinónimos desde la frase",
+      "include": ["movimiento en masa"],
+      "exclude": [],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "landslide_b",
+      "name": "Sinónimos desde una palabra cubierta por un miembro con *",
+      "include": ["deslizamientos"],
+      "exclude": [],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "landslide_no_synonyms",
+      "name": "Sin sinónimos",
+      "include": ["movimiento en masa"],
+      "exclude": [],
+      "unspsc_prefixes": [],
+      "use_synonyms": false
+    },
+    {
+      "id": "exclude_scope",
+      "name": "Un sinónimo no amplía exclude",
+      "include": ["obra*"],
+      "exclude": ["avenida torrencial"],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "ignore_scope",
+      "name": "Un sinónimo no amplía ignore_phrases",
+      "include": ["remocion*"],
+      "ignore_phrases": ["movimiento en masa"],
+      "exclude": [],
+      "unspsc_prefixes": []
     }
   ],
   "cases": [
@@ -73,6 +140,49 @@
     {"name": "unspsc prefix with V1 in code", "title": "Servicio", "description": "", "unspsc_codes": ["V1.77101505"], "expected": {"unspsc_only": ["7710"]}},
     {"name": "unspsc is a prefix, not a substring", "title": "Servicio", "description": "", "unspsc_codes": ["87710000"], "expected": {}},
     {"name": "terms with accents and uppercase", "title": "batimetria y control de crecientes", "description": "", "unspsc_codes": [],
-     "expected": {"hydrology": ["batimetr*"], "flood_risk": ["control de crecientes"], "accented_terms": ["Batimetría*", "CONTROL DE CRECIENTES"]}}
+     "expected": {"hydrology": ["batimetr*"], "flood_risk": ["control de crecientes"], "accented_terms": ["Batimetría*", "CONTROL DE CRECIENTES"]}},
+
+    {"name": "ignore: masked phrase is the only match, does not enter", "searches": ["masked", "masked_reordered"],
+     "title": "Mantenimiento de la red hidráulica", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "ignore: masked phrase plus another match in the same field, enters", "searches": ["masked", "masked_reordered"],
+     "title": "Red hidráulica y modelación hidráulica del río", "description": "", "unspsc_codes": [],
+     "expected": {"masked": ["hidraulic*"], "masked_reordered": ["hidraulic*"]}},
+    {"name": "ignore: masked in the title, match in the description, enters", "searches": ["masked", "masked_reordered"],
+     "title": "Reposición de redes hidráulicas", "description": "Diagnóstico de la cuenca", "unspsc_codes": [],
+     "expected": {"masked": ["cuenca*"], "masked_reordered": ["cuenca*"]}},
+    {"name": "ignore: overlapping phrases, same result in any order", "searches": ["masked", "masked_reordered"],
+     "title": "Planta de tratamiento de agua potable", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "ignore: a phrase without * masks only that exact phrase", "searches": ["masked", "masked_reordered"],
+     "title": "Redes hidráulicas rurales", "description": "Cuencas sedimentarias no; cuenca sedimentaria sí", "unspsc_codes": [],
+     "expected": {"masked": ["cuenca*"], "masked_reordered": ["cuenca*"]}},
+    {"name": "ignore: text on both sides of the mask does not form a new phrase", "searches": ["masked", "masked_reordered"],
+     "title": "Suministro de agua red hidráulica potable", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "ignore: exclude wins even inside masked text", "searches": ["masked", "masked_reordered"],
+     "title": "Modelación hidráulica de la tubería de hidrocarburos", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "ignore: a masked phrase in one search does not affect another", "searches": ["masked", "hydrology"],
+     "title": "Mantenimiento de la red hidráulica", "description": "", "unspsc_codes": [],
+     "expected": {"hydrology": ["hidraulic*"]}},
+    {"name": "ignore: UNSPSC match with the text masked, enters", "searches": ["masked", "masked_reordered"],
+     "title": "Red hidráulica", "description": "", "unspsc_codes": ["V1.81151600"],
+     "expected": {"masked": ["8115"], "masked_reordered": ["8115"]}},
+
+    {"name": "synonyms: phrase finds a covered word, and the word finds the phrase", "searches": ["landslide_a", "landslide_b", "landslide_no_synonyms"],
+     "title": "Atención de deslizamientos", "description": "", "unspsc_codes": [],
+     "expected": {"landslide_a": ["deslizamiento* (sinónimo de movimiento en masa)"], "landslide_b": ["deslizamientos", "deslizamiento* (sinónimo de deslizamientos)"]}},
+    {"name": "synonyms: word finds the phrase (other direction)", "searches": ["landslide_a", "landslide_b", "landslide_no_synonyms"],
+     "title": "Riesgo por movimiento en masa", "description": "", "unspsc_codes": [],
+     "expected": {"landslide_a": ["movimiento en masa"], "landslide_b": ["movimiento en masa (sinónimo de deslizamientos)"], "landslide_no_synonyms": ["movimiento en masa"]}},
+    {"name": "synonyms: other member of the group, reported as the word that matched", "searches": ["landslide_a", "landslide_b", "landslide_no_synonyms"],
+     "title": "Estudio de REMOCIÓN EN MASA y movimientos en masa", "description": "", "unspsc_codes": [],
+     "expected": {"landslide_a": ["movimientos en masa (sinónimo de movimiento en masa)", "remocion en masa (sinónimo de movimiento en masa)"],
+                  "landslide_b": ["movimientos en masa (sinónimo de deslizamientos)", "remocion en masa (sinónimo de deslizamientos)"]}},
+    {"name": "synonyms: use_synonyms false does not expand", "searches": ["landslide_no_synonyms"],
+     "title": "Atención de deslizamientos y remoción en masa", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "synonyms: do not widen exclude", "searches": ["exclude_scope"],
+     "title": "Obras por avalanchas", "description": "", "unspsc_codes": [], "expected": {"exclude_scope": ["obra*"]}},
+    {"name": "synonyms: exclude itself still works", "searches": ["exclude_scope"],
+     "title": "Obras por avenida torrencial", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "synonyms: do not widen ignore_phrases", "searches": ["ignore_scope"],
+     "title": "Estudio de remoción en masa", "description": "", "unspsc_codes": [], "expected": {"ignore_scope": ["remocion*"]}}
   ]
 }

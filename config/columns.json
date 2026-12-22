@@ -1,0 +1,67 @@
+{
+  "description": "Columnas y etiquetas de processes.xlsx, processes.csv y del Excel que genera la página (SPEC sección 7). Tipos: text, number, datetime, list, label, searches, link.",
+  "version": 1,
+  "sheets": {
+    "data": "Procesos",
+    "info": "Información"
+  },
+  "user_columns": [
+    {"key": "mark", "header": "Marca", "width": 14, "options": ["Me interesa", "En revisión", "Descartado", "Presentado"]},
+    {"key": "priority", "header": "Prioridad", "width": 11, "options": ["Alta", "Media", "Baja"]},
+    {"key": "notes", "header": "Notas", "width": 30}
+  ],
+  "columns": [
+    {"field": "deadline_status", "header": "Vigencia", "type": "label", "width": 18},
+    {"field": "deadline_at", "header": "Cierre", "type": "datetime", "width": 17},
+    {"field": "record_type", "header": "Tipo de registro", "type": "label", "width": 22},
+    {"field": "entity", "header": "Entidad", "type": "text", "width": 36},
+    {"field": "title", "header": "Título", "type": "text", "width": 60},
+    {"field": "base_price", "header": "Cuantía (COP)", "type": "number", "width": 18},
+    {"field": "department", "header": "Departamento", "type": "text", "width": 18},
+    {"field": "city", "header": "Ciudad", "type": "text", "width": 18},
+    {"field": "modality", "header": "Modalidad", "type": "text", "width": 30},
+    {"field": "contract_type", "header": "Tipo de contrato", "type": "text", "width": 20},
+    {"field": "matched_searches", "header": "Búsquedas guardadas", "type": "searches", "width": 30},
+    {"field": "published_at", "header": "Publicación", "type": "datetime", "width": 17},
+    {"field": "last_published_at", "header": "Última publicación", "type": "datetime", "width": 17},
+    {"field": "phase", "header": "Fase", "type": "text", "width": 24},
+    {"field": "status", "header": "Estado", "type": "text", "width": 16},
+    {"field": "reference", "header": "Referencia", "type": "text", "width": 24},
+    {"field": "url", "header": "Enlace", "type": "link", "width": 18},
+    {"field": "description", "header": "Descripción", "type": "text", "width": 60},
+    {"field": "unspsc_codes", "header": "Códigos UNSPSC", "type": "list", "width": 24},
+    {"field": "awarded_supplier", "header": "Adjudicatario", "type": "text", "width": 30},
+    {"field": "awarded_value", "header": "Valor adjudicado (COP)", "type": "number", "width": 18},
+    {"field": "entity_tax_id", "header": "NIT entidad", "type": "text", "width": 14},
+    {"field": "process_id", "header": "Identificador", "type": "text", "width": 20}
+  ],
+  "csv_url_header": "URL",
+  "list_separator": "; ",
+  "formats": {
+    "datetime_excel": "yyyy-mm-dd hh:mm",
+    "datetime_csv": "%Y-%m-%d %H:%M:%S",
+    "number_excel": "#,##0"
+  },
+  "labels": {
+    "deadline_status": {"open": "Vigente", "no_deadline": "Sin fecha de cierre", "closed": "Cerrado"},
+    "record_type": {"tender": "Convocatoria", "information_request": "Solicitud de información", "undetermined": "Sin determinar"},
+    "link": {"available": "Disponible", "missing": "Sin enlace público"}
+  },
+  "info": {
+    "title": "Procesos de contratación del SECOP II",
+    "source_label": "Fuente",
+    "source_url_label": "Conjunto de datos",
+    "license_label": "Licencia",
+    "updated_label": "Fecha de actualización",
+    "source_updated_label": "Datos de la fuente modificados",
+    "latest_published_label": "Publicación más reciente incluida",
+    "filters_label": "Filtros aplicados",
+    "full_base_filter": "Ninguno: base completa. Incluye todos los procesos vigentes y los publicados desde {published_since} que coinciden con alguna búsqueda guardada.",
+    "searches_label": "Búsquedas guardadas",
+    "rows_label": "Procesos",
+    "validity_note_label": "Aclaración",
+    "validity_note": "La vigencia corresponde a la fecha de actualización. Un proceso «Vigente» puede haber cerrado después. Confirme siempre en el portal del SECOP II.",
+    "user_columns_note_label": "Columnas Marca, Prioridad y Notas",
+    "user_columns_note": "Son para uso personal. «Actualizar mi Excel», en la página, las conserva al cargar los datos nuevos."
+  }
+}

@@ -10,10 +10,15 @@ from typing import Any
 import pytest
 
 from secop.config import PipelineConfig, load_config
+from secop.export import ColumnsSpec, load_columns
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
-CONFIG_PATH = REPO_ROOT / "config" / "searches.yml"
+# The real configuration is only checked for validity (test_config.py).
+REAL_CONFIG_PATH = REPO_ROOT / "config" / "searches.yml"
+# Tests use their own searches, so changing real terms never breaks them.
+TEST_CONFIG_PATH = FIXTURES_DIR / "searches_test.yml"
+COLUMNS_PATH = REPO_ROOT / "config" / "columns.json"
 
 # The fixture rows were downloaded with this "now" (Colombia time).
 FIXTURE_NOW = dt.datetime(2026, 12, 22, 6, 0, 0)
@@ -48,7 +53,12 @@ def fixture_rows() -> list[dict[str, Any]]:
 
 @pytest.fixture(scope="session")
 def config() -> PipelineConfig:
-    return load_config(CONFIG_PATH)
+    return load_config(TEST_CONFIG_PATH)
+
+
+@pytest.fixture(scope="session")
+def columns() -> ColumnsSpec:
+    return load_columns(COLUMNS_PATH)
 
 
 @pytest.fixture(scope="session")

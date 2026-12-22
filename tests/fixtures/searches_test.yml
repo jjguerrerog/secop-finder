@@ -1,0 +1,35 @@
+# Configuración propia de las pruebas del pipeline. No depende de
+# config/searches.yml: cambiar los términos reales no rompe las pruebas.
+defaults:
+  published_since: 2025-01-01
+  excluded_modalities:
+    - Contratación régimen especial
+    - Contratación directa
+  record_types:
+    information_request:
+      - Solicitud de información a los Proveedores
+    undetermined:
+      - Subasta de prueba
+
+synonyms:
+  - ["acueducto*", "sistema de abastecimiento de agua"]
+
+searches:
+  - id: hydrology
+    name: Hidrología e hidráulica
+    include: ["hidrolog*", "hidraulic*", "cuenca*", "caudal*", "batimetr*"]
+    ignore_phrases: ["gato hidraulic*"]
+    exclude: ["hidrocarburo*", "electro hidraulic*"]
+    unspsc_prefixes: []
+
+  - id: flood_risk
+    name: Inundaciones y gestión del riesgo
+    include: ["inundacion*", "gestion del riesgo", "control de crecientes"]
+    exclude: ["seguros"]
+    unspsc_prefixes: []
+
+  - id: water_supply
+    name: Acueducto y saneamiento
+    include: ["acueducto*", "alcantarillado*", "agua potable", "ptap", "ptar"]
+    exclude: []
+    unspsc_prefixes: []
