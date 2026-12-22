@@ -1,0 +1,78 @@
+{
+  "description": "Casos de coincidencia de SPEC sección 4. Los usan las pruebas de Python y, desde la tarea 5, las de JavaScript.",
+  "normalization": [
+    {"input": "HIDROLOGÍA", "expected": "hidrologia"},
+    {"input": "Hidrología", "expected": "hidrologia"},
+    {"input": "hidrologia", "expected": "hidrologia"},
+    {"input": "PRESTACIoN", "expected": "prestacion"},
+    {"input": "  Diseño   de\tredes\n", "expected": "diseno de redes"},
+    {"input": "HIDRÁULICO", "expected": "hidraulico"},
+    {"input": "", "expected": ""}
+  ],
+  "searches": [
+    {
+      "id": "hydrology",
+      "name": "Hidrología e hidráulica",
+      "include": ["hidrolog*", "hidraulic*", "cuenca*", "caudal*", "batimetr*"],
+      "exclude": ["hidrocarburo*", "electro hidraulic*", "gato hidraulic*"],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "flood_risk",
+      "name": "Inundaciones y gestión del riesgo",
+      "include": ["inundacion*", "gestion del riesgo", "control de crecientes"],
+      "exclude": ["seguros"],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "water_supply",
+      "name": "Acueducto y saneamiento",
+      "include": ["acueducto*", "alcantarillado*", "agua potable", "ptap", "ptar"],
+      "exclude": [],
+      "unspsc_prefixes": []
+    },
+    {
+      "id": "unspsc_only",
+      "name": "Solo por código UNSPSC",
+      "include": [],
+      "exclude": [],
+      "unspsc_prefixes": ["V1.7710"]
+    },
+    {
+      "id": "accented_terms",
+      "name": "Términos escritos con tildes y mayúsculas",
+      "include": ["Batimetría*", "CONTROL DE CRECIENTES"],
+      "exclude": [],
+      "unspsc_prefixes": []
+    }
+  ],
+  "cases": [
+    {"name": "prefix and accents", "title": "Estudio hidrológico de la cuenca alta", "description": "", "unspsc_codes": [],
+     "expected": {"hydrology": ["hidrolog*", "cuenca*"]}},
+    {"name": "uppercase with accent", "title": "HIDROLOGÍA", "description": "", "unspsc_codes": [], "expected": {"hydrology": ["hidrolog*"]}},
+    {"name": "lowercase without accent", "title": "hidrologia", "description": "", "unspsc_codes": [], "expected": {"hydrology": ["hidrolog*"]}},
+    {"name": "capitalized with accent", "title": "Hidrología", "description": "", "unspsc_codes": [], "expected": {"hydrology": ["hidrolog*"]}},
+    {"name": "irregular case from source", "title": "Modelación HIDRAULICA del río", "description": "", "unspsc_codes": [], "expected": {"hydrology": ["hidraulic*"]}},
+    {"name": "match in description only", "title": "Consultoría", "description": "Medición de CAUDALES en la estación", "unspsc_codes": [], "expected": {"hydrology": ["caudal*"]}},
+    {"name": "no match", "title": "PRESTACIoN de servicios de aseo", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "exclude hydrocarbons wins over include", "title": "Transporte de hidrocarburos y bombas hidráulicas", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "exclude phrase with prefix", "title": "Compra de gato hidráulico", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "exclude two-word prefix", "title": "Mantenimiento ELECTRO HIDRÁULICO", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "prefix must start a word", "title": "Sistema electrohidraulico", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "prefix must start a word, subcuenca", "title": "Plan de la subcuenca", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "exact phrase", "title": "Suministro de agua potable", "description": "", "unspsc_codes": [], "expected": {"water_supply": ["agua potable"]}},
+    {"name": "exact phrase needs word end", "title": "Agua potablemente tratada", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "exact word with punctuation", "title": "Operación PTAR-2 municipal", "description": "", "unspsc_codes": [], "expected": {"water_supply": ["ptar"]}},
+    {"name": "exact word does not match longer word", "title": "Mantenimiento PTARS", "description": "", "unspsc_codes": [], "expected": {}},
+    {"name": "phrase with extra spaces and accent", "title": "Plan de GESTIÓN   DEL  RIESGO", "description": "", "unspsc_codes": [], "expected": {"flood_risk": ["gestion del riesgo"]}},
+    {"name": "exclude in other field", "title": "Atención de inundaciones", "description": "Póliza de seguros", "unspsc_codes": [], "expected": {}},
+    {"name": "several searches", "title": "Obras por inundaciones", "description": "Reposición del acueducto", "unspsc_codes": [],
+     "expected": {"flood_risk": ["inundacion*"], "water_supply": ["acueducto*"]}},
+    {"name": "phrase does not span title and description", "title": "Suministro de agua", "description": "potable para la vereda", "unspsc_codes": [], "expected": {}},
+    {"name": "unspsc prefix without V1 in code", "title": "Servicio", "description": "", "unspsc_codes": ["77101700"], "expected": {"unspsc_only": ["7710"]}},
+    {"name": "unspsc prefix with V1 in code", "title": "Servicio", "description": "", "unspsc_codes": ["V1.77101505"], "expected": {"unspsc_only": ["7710"]}},
+    {"name": "unspsc is a prefix, not a substring", "title": "Servicio", "description": "", "unspsc_codes": ["87710000"], "expected": {}},
+    {"name": "terms with accents and uppercase", "title": "batimetria y control de crecientes", "description": "", "unspsc_codes": [],
+     "expected": {"hydrology": ["batimetr*"], "flood_risk": ["control de crecientes"], "accented_terms": ["Batimetría*", "CONTROL DE CRECIENTES"]}}
+  ]
+}
