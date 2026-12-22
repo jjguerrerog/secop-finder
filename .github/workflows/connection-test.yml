@@ -1,0 +1,49 @@
+name: Prueba de conexión a datos.gov.co
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch-one-row:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar una fila de la API de procesos
+        env:
+          API_URL: https://www.datos.gov.co/resource/p6dx-8zbt.json?$limit=1
+        run: |
+          set -u
+          status=0
+          curl --silent --show-error --max-time 60 \
+            --output response.json \
+            --write-out 'http_code=%{http_code}\ntime_total_s=%{time_total}\n' \
+            "$API_URL" > metrics.txt || status=$?
+
+          echo "curl_exit_code=$status"
+          cat metrics.txt
+          echo "--- respuesta ---"
+          if [ -f response.json ]; then cat response.json; fi
+          echo
+
+          http_code=$(grep '^http_code=' metrics.txt | cut -d= -f2 || true)
+          {
+            echo "## Prueba de conexión"
+            echo
+            echo "- URL: \`$API_URL\`"
+            echo "- Código de salida de curl: \`$status\`"
+            echo "- Código HTTP: \`${http_code:-sin respuesta}\`"
+            echo "- Tiempo de respuesta (s): \`$(grep '^time_total_s=' metrics.txt | cut -d= -f2 || true)\`"
+            echo
+            echo '```json'
+            if [ -f response.json ]; then cat response.json; fi
+            echo
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$status" -ne 0 ] || [ "$http_code" != "200" ]; then
+            echo "::error::La consulta falló (curl=$status, http=$http_code)"
+            exit 1
+          fi
