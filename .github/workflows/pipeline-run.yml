@@ -1,7 +1,10 @@
 name: Corrida completa del pipeline (manual)
 
-# Tarea 2: corre las pruebas y el pipeline completo, y guarda la salida como
-# artefacto de la ejecución. No publica en Pages ni tiene ejecuciones programadas.
+# Tarea 3: corre las pruebas y el pipeline completo con la configuración nueva,
+# genera processes.json, processes.csv, processes.xlsx y status.json, y compara
+# contra config/baselines/searches-v0.2.yml sobre la misma descarga y el mismo
+# --now. Guarda todo como artefacto. No publica en Pages ni tiene ejecuciones
+# programadas.
 
 on:
   workflow_dispatch:
@@ -16,6 +19,8 @@ jobs:
     defaults:
       run:
         shell: bash -el {0}
+    env:
+      PYTHONPATH: src
     steps:
       - uses: actions/checkout@v4
 
@@ -31,29 +36,48 @@ jobs:
           mkdir -p run-output
           python -m pytest -v --junitxml=run-output/pytest.xml 2>&1 | tee run-output/pytest.log
 
-      - name: Pipeline completo
+      - name: Fijar la hora de la corrida y la carpeta de caché
+        run: |
+          NOW="$(TZ=America/Bogota date +%Y-%m-%dT%H:%M:%S)"
+          echo "NOW=$NOW" >> "$GITHUB_ENV"
+          echo "CACHE_DIR=$RUNNER_TEMP/secop-pages" >> "$GITHUB_ENV"
+          echo "Hora de Colombia usada en las dos corridas: $NOW"
+
+      - name: Pipeline completo (configuración nueva, descarga real)
         env:
-          PYTHONPATH: src
           SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
         run: |
           set -o pipefail
-          /usr/bin/time -v python -m secop.cli build --output site/data 2>&1 | tee run-output/build.log
+          /usr/bin/time -v python -m secop.cli build --output site/data \
+            --now "$NOW" --cache-dir "$CACHE_DIR" 2>&1 | tee run-output/build.log
 
-      - name: Reporte
-        env:
-          PYTHONPATH: src
+      - name: Pipeline con la configuración v0.2 (misma descarga, mismo --now)
         run: |
-          python -m secop.cli report --input site/data --output run-output/report.md
+          set -o pipefail
+          python -m secop.cli --config config/baselines/searches-v0.2.yml build \
+            --output run-output/baseline-v0.2 --now "$NOW" --cache-dir "$CACHE_DIR" \
+            2>&1 | tee run-output/build-baseline.log
+          if grep -q "Page at offset" run-output/build-baseline.log; then
+            echo "::error::La corrida v0.2 descargó páginas nuevas; no usó la misma descarga."
+            exit 1
+          fi
+
+      - name: Reporte y comparación
+        run: |
+          python -m secop.cli report --input site/data \
+            --compare run-output/baseline-v0.2 \
+            --compare-config config/baselines/searches-v0.2.yml \
+            --output run-output/report.md
           cat run-output/report.md >> "$GITHUB_STEP_SUMMARY"
           {
             echo
-            echo "### Recursos medidos por /usr/bin/time"
+            echo "### Recursos medidos por /usr/bin/time (corrida nueva)"
             echo
             echo '```'
             grep -E "Elapsed \(wall clock\)|Maximum resident set size" run-output/build.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          ls -l site/data
+          ls -l site/data run-output/baseline-v0.2
 
       - name: Guardar salida como artefacto
         if: always()
