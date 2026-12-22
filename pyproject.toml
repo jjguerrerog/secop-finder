@@ -1,0 +1,9 @@
+[project]
+name = "secop"
+version = "0.2.0"
+description = "Buscador de procesos del SECOP II: pipeline de datos"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
