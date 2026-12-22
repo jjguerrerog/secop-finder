@@ -1,54 +1,41 @@
 # Handoff
 
-Actualizado: 2026-12-22 02:00 (hora de Colombia) · Tarea: 2, pipeline en Python · Estado: por revisar
+Actualizado: 2026-12-22 15:05 (hora de Colombia) · Tarea: 3, ajustes de la versión 0.3 y exportación a CSV y Excel · Estado: en curso
 
 ## Hecho
 
-Todo esto ya está en GitHub (rama `main`):
-
-- `a4d2bb8`: SPEC v0.2 y `docs/tasks/task-02.md`.
-- `1d2c96e`, sección 1: `environment.yml`, `config/searches.yml` y `src/secop/` (`client`, `transform`, `matching`, `export` solo JSON, `cli`, más `config`, `pipeline` y `report`).
-- `08370ff`, sección 2: 75 pruebas sin red. Filas reales en `tests/fixtures/secop_rows.json` y casos compartidos en `tests/fixtures/matching_cases.json`.
-- `d8b1ef4` y `bb57cd8`, sección 3: workflow manual `.github/workflows/pipeline-run.yml`.
-  - La primera ejecución falló por un error del propio script del workflow (`exit "${PIPESTATUS[0]}"`); se cambió por `set -o pipefail`.
-  - La segunda ejecución pasó.
-
-Solo en el computador del dueño: el entorno `secop` en `D:\micromamba\envs\secop`.
+- El usuario aprobó la tarea 2 el 2026-12-22.
+- En GitHub (rama `main`) cuando se haga push de este archivo:
+  - `d2a636f`: SPEC v0.3 y `docs/tasks/task-03.md`.
+  - `78ae73e`: secciones 1, 2 y 3 de la tarea 3, en un solo commit porque `pipeline.py` toca las tres.
+    - Sección 1: `ignore_phrases`, `synonyms`, `use_synonyms`, `record_type`, "Sin modalidad informada", sufijo de fase fuera del título. `config/searches.yml` = bloque de SPEC §4. Copia exacta de la v0.2 en `config/baselines/searches-v0.2.yml`.
+    - Sección 2: `config/columns.json`, `processes.csv` y `processes.xlsx`. XlsxWriter 3.2.9 y openpyxl 3.1.5 en `environment.yml`.
+    - Sección 3: efecto de cada término y frase en `status.json` (`search_terms`) y `report --compare --compare-config`.
+  - 128 pruebas pasan en el computador del dueño, sin red.
+- Solo en el computador del dueño: XlsxWriter y openpyxl instalados en el entorno `secop`.
 
 ## En curso
 
-Nada. Falta que el dueño revise el reporte final.
+Sección 4: workflow manual con los cuatro archivos y la comparación. Aún no se ha corrido el pipeline completo con la configuración nueva.
 
 ## Siguiente paso
 
-Esperar la revisión del dueño. No empezar la tarea 3 hasta que la apruebe.
+Actualizar `.github/workflows/pipeline-run.yml`: un solo `--now` para las dos corridas; primero la configuración nueva con `--cache-dir` (descarga real y tiempos reales), luego la v0.2 desde la caché; al final, `report --compare`. Después: `gh workflow run pipeline-run.yml --ref main`.
 
 ## Decisiones
 
-- Módulos extra (`config.py`, `pipeline.py`, `report.py`) para que `cli.py` quede delgado.
-- Fechas en la salida con `-05:00` agregado, sin cambiar la hora (SPEC §3.2.11).
-- Los valores de relleno pasan a `null`. "No Especificado" no se toca porque no está en la lista de SPEC §3.2.8.
-- `reference`: se quitan los sufijos finales entre paréntesis (anidados o repetidos) solo si su contenido es una fase vista en los datos.
-- Desempate de la deduplicación: `last_published_at`, luego `published_at`, luego el número de `id_del_proceso`.
-- `url` vacía si es la página de inicio de sesión o si el dominio no es `secop.gov.co`.
-- Palabra = `[0-9a-z]` tras normalizar, para que Python y JavaScript coincidan.
-- `unspsc_codes` sin el prefijo `V1.`.
+- `matched_terms` usa el término tal como está escrito (`hidrolog*`). Si viene de un sinónimo: `palabra (sinónimo de término)`.
+- Un término pertenece a dos grupos solo si los grupos se solapan, así que esa validación se hace sobre los miembros de los grupos y sobre los `include`.
+- Tapado: cada tramo unido se reemplaza por un solo carácter `\u0000`, que no es letra, número ni espacio.
+- Filtros rápidos en `matching.py` (una expresión con todos los términos; no tapar si no hay coincidencias). Dan el mismo resultado y bajan el costo estimado de unos 156 s a unos 16 s en 268.000 procesos.
+- Efecto de los términos y las frases: se cuenta sobre los procesos publicados desde `published_since` (el universo del conjunto B), entren o no a la salida. Una frase "saca" un proceso si tapar solo esa frase quita todas sus coincidencias. Si ninguna sola lo logra pero todas juntas sí, se cuenta como combinación.
+- "Vigentes" en los conteos nuevos = conjunto A.
+- Las pruebas del pipeline usan `tests/fixtures/searches_test.yml`. `test_config.py` solo verifica que `searches.yml` cargue.
 
 ## Problemas y hallazgos
 
-Diferencias entre el SPEC y los datos; no se resolvieron, esperan decisión del dueño:
-
-1. Los 1.412 `no_deadline` vigentes no tienen modalidad, fase ni enlace público. Todos se publicaron entre el 3 y el 14 de diciembre. Entran porque solo se excluyen dos modalidades.
-2. 130 de los 555 `open` no tienen fase ni enlace (`url` apunta a la página de inicio de sesión).
-3. Entran como "competitivas" modalidades dudosas: "Solicitud de información a los Proveedores" (1.663 en la salida), "Subasta de prueba" y "No Definido".
-4. Estado "Abierto" (321 en la salida) no está en el SPEC; se trata como `closed`. No hay ninguno con cierre futuro.
-5. El relleno "No Especificado" (en `tipo_de_contrato`) no está en la lista de SPEC §3.2.8.
-6. 1.095 títulos traen el sufijo de fase; el SPEC solo lo quita de `reference`.
-7. La fuente trunca los títulos a 200 caracteres y las descripciones a 500.
-8. SPEC §3.2.13 no se reproduce: ningún vigente se publicó antes de 2025 (el más antiguo es de 2025-01-30).
-9. `CMA-007-2026` lo usan 7 entidades (6 en modalidades competitivas); el del SPEC es `CO1.BDOS.11279010`.
-10. 82 filas con cierre futuro no tienen fecha de publicación; casi todas son borradores o cancelados.
-11. Los términos dan falsos positivos: "hidraulic*" atrapa pavimento hidráulico y ascensores; "gestion del riesgo" atrapa compras genéricas.
+- Las filas guardadas de "gato hidráulico" son de 2017-2019. Una prueba usa una copia con fecha de 2026.
+- Siguen abiertos los hallazgos de la tarea 2 que el SPEC v0.3 no resolvió; se reportan al final.
 
 ## Cómo verificar
 
@@ -56,9 +43,8 @@ Diferencias entre el SPEC y los datos; no se resolvieron, esperan decisión del 
 micromamba run -r D:\micromamba -n secop python -m pytest
 # Si Windows niega acceso a la carpeta temporal: añadir --basetemp <carpeta propia>
 set PYTHONPATH=src
-micromamba run -r D:\micromamba -n secop python -m secop.cli build --output site/data
-micromamba run -r D:\micromamba -n secop python -m secop.cli report --input site/data
-gh workflow run pipeline-run.yml --ref main
+micromamba run -r D:\micromamba -n secop python -m secop.cli build --output site/data --cache-dir %TEMP%\secop-cache --now 2026-12-22T06:00:00
+micromamba run -r D:\micromamba -n secop python -m secop.cli report --input site/data --compare <otra salida> --compare-config config/baselines/searches-v0.2.yml
 ```
 
-Última ejecución (pasó, artefacto `pipeline-output`): https://github.com/jjguerrerog/secop-finder/actions/runs/50994190421
+Última ejecución en Actions (tarea 2): https://github.com/jjguerrerog/secop-finder/actions/runs/50994190421
