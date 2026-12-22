@@ -1,9 +1,11 @@
-"""Write ``processes.json``, ``processes.csv``, ``processes.xlsx`` and ``status.json``.
+"""Write ``processes.json``, ``.csv``, ``.xlsx``, ``config.json`` and ``status.json``.
 
 SPEC sections 2, 5 and 7. Column order, headers, types, widths and Spanish
 labels come from ``config/columns.json``, shared with the page's JavaScript.
+The ``searches`` column of ``columns.json`` is a placeholder: it becomes one
+column per saved search, in the order of ``searches.yml``, headed by its name.
 
-All four files are built in memory first. Then each is written to a temporary
+All five files are built in memory first. Then each is written to a temporary
 name and, only when every temporary file exists, moved into place, with
 ``status.json`` last. A failed run never leaves half-written files.
 """
@@ -25,12 +27,15 @@ from typing import Any
 
 import xlsxwriter
 
+from secop.config import ConfigError, PipelineConfig
+
 logger = logging.getLogger(__name__)
 
 PROCESSES_FILE = "processes.json"
 CSV_FILE = "processes.csv"
 XLSX_FILE = "processes.xlsx"
 STATUS_FILE = "status.json"
+CONFIG_FILE = "config.json"
 SOURCE_NAME = "Agencia Nacional de Contratación Pública - Colombia Compra Eficiente"
 SOURCE_DATASET_URL = "https://www.datos.gov.co/d/p6dx-8zbt"
 LICENSE_NAME = "CC BY-SA 4.0"
@@ -62,9 +67,13 @@ OUTPUT_COLUMNS: tuple[str, ...] = (
     "awarded_value",
     "matched_searches",
     "url",
+    "url_type",
+    "document_name",
 )
 
+# "searches" is the placeholder expanded into one "search" column per saved search.
 COLUMN_TYPES = frozenset({"text", "number", "datetime", "list", "label", "searches", "link"})
+SEARCH_COLUMN_TYPE = "search"
 # SPEC section 7: CSV texts starting with these get a leading apostrophe.
 CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 CSV_TEXT_GUARD = "'"
@@ -79,13 +88,63 @@ class ColumnsError(ValueError):
 
 @dataclass(frozen=True)
 class ColumnsSpec:
-    """Parsed ``config/columns.json``."""
+    """Parsed ``config/columns.json``, optionally bound to the saved searches.
+
+    ``columns`` is the list of data columns with the ``searches`` placeholder
+    replaced by one column per search (see :meth:`bind_searches`). Unbound,
+    the placeholder simply disappears.
+    """
 
     raw: dict[str, Any]
+    searches: tuple[tuple[str, str], ...] = ()  # (id, name)
+
+    def __post_init__(self) -> None:
+        expanded: list[dict[str, Any]] = []
+        for column in self.raw["columns"]:
+            if column["type"] != "searches":
+                expanded.append(column)
+                continue
+            for search_id, name in self.searches:
+                expanded.append(
+                    {
+                        "field": column["field"],
+                        "header": name,
+                        "type": SEARCH_COLUMN_TYPE,
+                        "width": column.get("width", 14),
+                        "search_id": search_id,
+                    }
+                )
+        object.__setattr__(self, "_columns", expanded)
 
     @property
     def columns(self) -> list[dict[str, Any]]:
-        return self.raw["columns"]
+        return self._columns  # type: ignore[attr-defined]
+
+    def bind_searches(self, searches: Sequence[tuple[str, str]]) -> ColumnsSpec:
+        """Columns with one ``Sí``/empty column per search, after validating headers.
+
+        Raises
+        ------
+        ConfigError
+            If a search name repeats the header of another column or the name
+            of another search (SPEC section 7).
+        """
+        bound = ColumnsSpec(self.raw, tuple((str(i), str(n)) for i, n in searches))
+        fixed = [c["header"] for c in bound.user_columns] + [
+            c["header"] for c in bound.columns if c["type"] != SEARCH_COLUMN_TYPE
+        ]
+        fixed.append(self.raw["csv_url_header"])
+        seen: set[str] = set()
+        for search_id, name in bound.searches:
+            key = name.strip().casefold()
+            if key in {h.strip().casefold() for h in fixed}:
+                raise ConfigError(
+                    f"Search {search_id!r}: its name {name!r} repeats a column header of columns.json."
+                )
+            if key in seen:
+                raise ConfigError(f"Search {search_id!r}: its name {name!r} repeats another search name.")
+            seen.add(key)
+        return bound
 
     @property
     def user_columns(self) -> list[dict[str, Any]]:
@@ -140,6 +199,8 @@ def parse_columns(raw: dict[str, Any]) -> ColumnsSpec:
         raise ColumnsError(f"Unknown fields in columns.json: {unknown}")
     if len(set(fields)) != len(fields):
         raise ColumnsError("A field appears twice in columns.json.")
+    if [c.get("type") for c in columns].count("searches") > 1:
+        raise ColumnsError("columns.json can have only one 'searches' column.")
     if "process_id" not in fields:
         raise ColumnsError("columns.json must include 'process_id' (SPEC section 7).")
     for column in columns:
@@ -151,9 +212,12 @@ def parse_columns(raw: dict[str, Any]) -> ColumnsSpec:
             raise ColumnsError(f"Column {column['field']!r} needs a header.")
     if [c["type"] for c in columns].count("link") != 1:
         raise ColumnsError("columns.json needs exactly one 'link' column.")
-    if "link" not in labels:
-        raise ColumnsError("columns.json needs 'labels.link'.")
-    headers = [c["header"] for c in user_columns] + [c["header"] for c in columns]
+    for key in ("url_type", "search_match"):
+        if key not in labels:
+            raise ColumnsError(f"columns.json needs 'labels.{key}'.")
+    headers = [c["header"] for c in user_columns] + [
+        c["header"] for c in columns if c["type"] != "searches"
+    ]
     if len(set(headers)) != len(headers):
         raise ColumnsError("Duplicated headers in columns.json.")
     return ColumnsSpec(raw)
@@ -226,13 +290,13 @@ def cell_value(
     record: Mapping[str, Any],
     column: Mapping[str, Any],
     spec: ColumnsSpec,
-    search_names: Mapping[str, str],
 ) -> Any:
     """Value of one column for one record, before file-specific formatting.
 
     Text types give ``str`` or ``None``; ``number`` gives ``int``/``float``;
-    ``datetime`` gives a naive Colombia-time ``datetime``; ``link`` gives the
-    Spanish label ("Disponible" or "Sin enlace público").
+    ``datetime`` gives a naive Colombia-time ``datetime``; ``search`` gives
+    "Sí" or ``None``; ``link`` gives the Spanish label of ``url_type``
+    ("Disponible", "Otra fase", "Documento" or "Sin enlace público").
     """
     value = record.get(column["field"])
     kind = column["type"]
@@ -240,16 +304,21 @@ def cell_value(
         return spec.label(column["field"], value)
     if kind == "list":
         return spec.list_separator.join(str(v) for v in value) if value else None
-    if kind == "searches":
-        names = [search_names.get(v, v) for v in value or []]
-        return spec.list_separator.join(names) if names else None
+    if kind == SEARCH_COLUMN_TYPE:
+        return spec.labels["search_match"] if column["search_id"] in (value or ()) else None
     if kind == "link":
-        return spec.labels["link"]["available" if value else "missing"]
+        return link_label(record, spec)
     if kind == "datetime":
         return value if isinstance(value, dt.datetime) else None
     if kind == "number":
         return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
     return None if value is None else str(value)
+
+
+def link_label(record: Mapping[str, Any], spec: ColumnsSpec) -> str:
+    """Spanish label of the record's link type; ``none`` when there is no URL."""
+    url_type = record.get("url_type") if record.get("url") else "none"
+    return spec.labels["url_type"].get(url_type or "process", url_type)
 
 
 def format_csv_number(value: int | float) -> str:
@@ -265,7 +334,7 @@ def guard_csv_text(text: str) -> str:
 
 
 def build_csv(
-    records: Sequence[Mapping[str, Any]], spec: ColumnsSpec, search_names: Mapping[str, str]
+    records: Sequence[Mapping[str, Any]], spec: ColumnsSpec
 ) -> bytes:
     """``processes.csv``: comma separated, UTF-8 with BOM (SPEC section 7)."""
     buffer = io.StringIO()
@@ -275,7 +344,7 @@ def build_csv(
     for record in records:
         row: list[str] = []
         for column in spec.columns:
-            value = cell_value(record, column, spec, search_names)
+            value = cell_value(record, column, spec)
             if value is None:
                 row.append("")
             elif isinstance(value, dt.datetime):
@@ -305,7 +374,6 @@ class WorkbookInfo:
 def build_xlsx(
     records: Sequence[Mapping[str, Any]],
     spec: ColumnsSpec,
-    search_names: Mapping[str, str],
     info: WorkbookInfo,
 ) -> bytes:
     """``processes.xlsx`` with XlsxWriter (SPEC section 7).
@@ -345,7 +413,7 @@ def build_xlsx(
     for row_index, record in enumerate(records, start=1):
         for index, column in enumerate(spec.columns):
             col = offset + index
-            value = cell_value(record, column, spec, search_names)
+            value = cell_value(record, column, spec)
             if column["type"] == "link":
                 url = record.get(column["field"])
                 if url and len(url) <= EXCEL_MAX_URL_LENGTH and hyperlinks < EXCEL_MAX_HYPERLINKS:
@@ -419,6 +487,43 @@ def _write_info_sheet(
             sheet.write_number(index, 1, value, wrap)
         else:
             sheet.write_string(index, 1, str(value), wrap)
+
+
+# --- config.json -------------------------------------------------------------
+
+
+def build_config_payload(
+    config: PipelineConfig, spec: ColumnsSpec, generated_at: str | None
+) -> dict[str, Any]:
+    """``config.json`` (SPEC section 5): what the page needs from the configuration.
+
+    Searches keep their written terms; ``synonym_terms`` lists the members each
+    one brought, already expanded once, so the page does not need to repeat it.
+    """
+    return {
+        "generated_at": generated_at,
+        "source": source_metadata(),
+        "published_since": config.published_since.isoformat(),
+        "excluded_modalities": list(config.excluded_modalities),
+        "record_types": {k: list(v) for k, v in config.record_types.items()},
+        "synonyms": [list(group) for group in config.synonyms],
+        "searches": [
+            {
+                "id": s.id,
+                "name": s.name,
+                "include": list(s.include),
+                "exclude": list(s.exclude),
+                "ignore_phrases": list(s.ignore_phrases),
+                "unspsc_prefixes": list(s.unspsc_prefixes),
+                "use_synonyms": s.use_synonyms,
+                "synonym_terms": [{"term": t, "source": src} for t, src in s.synonym_terms],
+            }
+            for s in config.searches
+        ],
+        "document_datasets": list(config.document_datasets),
+        "document_priority": list(config.document_priority),
+        "columns": spec.raw,
+    }
 
 
 # --- Writing ---------------------------------------------------------------

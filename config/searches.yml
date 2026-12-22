@@ -8,6 +8,19 @@ defaults:
       - Solicitud de información a los Proveedores
     undetermined:
       - Subasta de prueba
+  document_datasets: [dmgg-8hin, h4m3-b4e2]
+  document_priority:
+    - aviso de convocatoria
+    - aviso convocatoria
+    - pliego
+    - invitacion
+    - solicitud de cotizacion
+    - solicitud de informacion
+    - estudios previos
+    - estudio previo
+    - terminos de referencia
+    - anexo tecnico
+    - ficha tecnica
 
 synonyms:
   - ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"]
@@ -52,8 +65,15 @@ searches:
       - "dragado*"
       - "mitigacion del riesgo"
       - "movimiento en masa"
+      - "plan municipal de gestion del riesgo"
+      - "plan municipal para la gestion del riesgo"
+      - "planes municipales de gestion del riesgo"
+      - "estudio basico de gestion del riesgo"
+      - "estudios basicos de gestion del riesgo"
+      - "estudio detallado de gestion del riesgo"
+      - "estudios detallados de gestion del riesgo"
     ignore_phrases: []
-    exclude: ["seguros"]
+    exclude: ["seguros", "poda*", "ferreteria*"]
     unspsc_prefixes: []
 
   - id: water_supply

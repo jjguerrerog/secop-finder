@@ -39,7 +39,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     commands = parser.add_subparsers(dest="command", required=True)
 
     build = commands.add_parser(
-        "build", help="Descargar y generar processes.json, .csv, .xlsx y status.json"
+        "build", help="Descargar y generar processes.json, .csv, .xlsx, config.json y status.json"
     )
     build.add_argument("--output", type=Path, required=True)
     build.add_argument("--page-size", type=int, default=DEFAULT_PAGE_SIZE)
@@ -51,6 +51,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Hora de Colombia a usar como 'ahora' (YYYY-MM-DDTHH:MM:SS); por defecto, la actual",
     )
     build.add_argument("--dry-run", action="store_true")
+    build.add_argument(
+        "--skip-link-lookups",
+        action="store_true",
+        help="No consultar contratos ni archivos (corridas de comparación)",
+    )
 
     report = commands.add_parser("report", help="Reporte en Markdown de una salida")
     report.add_argument("--input", type=Path, required=True)
@@ -81,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     try:
         config = load_config(args.config)
-        columns = load_columns(args.columns)
+        columns = load_columns(args.columns).bind_searches([(s.id, s.name) for s in config.searches])
         compare_config = None
         if args.command == "report" and args.compare is not None:
             if args.compare_config is None:
@@ -105,11 +110,20 @@ def main(argv: list[str] | None = None) -> int:
                 page_size=args.page_size,
                 cache_dir=args.cache_dir,
                 dry_run=args.dry_run,
+                skip_link_lookups=args.skip_link_lookups,
             )
         except SocrataError as error:
             logger.error("Build failed, previous output kept: %s", error)
             return 1
-        logger.info("Build finished: %s", {k: summary.status.get(k) for k in ("rows_received", "unique_processes", "output_processes", "duration_seconds")})
+        logger.info(
+            "Build finished: %s",
+            {
+                k: summary.status.get(k)
+                for k in ("rows_received", "unique_processes", "output_processes", "duration_seconds")
+            },
+        )
+        for failure in summary.status.get("link_lookup_failures", []):
+            logger.warning("Support dataset failed (output written anyway): %s", failure)
         return 0
 
     text = build_report(

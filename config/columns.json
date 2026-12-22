@@ -1,6 +1,6 @@
 {
-  "description": "Columnas y etiquetas de processes.xlsx, processes.csv y del Excel que genera la página (SPEC sección 7). Tipos: text, number, datetime, list, label, searches, link.",
-  "version": 1,
+  "description": "Columnas y etiquetas de processes.xlsx, processes.csv y del Excel que genera la página (SPEC sección 7). Tipos: text, number, datetime, list, label, searches, link. La columna de tipo searches se reemplaza por una columna por búsqueda guardada, en el orden de searches.yml, con su nombre como encabezado y «Sí» o vacía. labels.url_type da el texto de la columna Enlace; link_actions, el del botón de la página.",
+  "version": 2,
   "sheets": {
     "data": "Procesos",
     "info": "Información"
@@ -14,6 +14,7 @@
     {"field": "deadline_status", "header": "Vigencia", "type": "label", "width": 18},
     {"field": "deadline_at", "header": "Cierre", "type": "datetime", "width": 17},
     {"field": "record_type", "header": "Tipo de registro", "type": "label", "width": 22},
+    {"field": "matched_searches", "header": "Búsquedas guardadas", "type": "searches", "width": 16},
     {"field": "entity", "header": "Entidad", "type": "text", "width": 36},
     {"field": "title", "header": "Título", "type": "text", "width": 60},
     {"field": "base_price", "header": "Cuantía (COP)", "type": "number", "width": 18},
@@ -21,13 +22,13 @@
     {"field": "city", "header": "Ciudad", "type": "text", "width": 18},
     {"field": "modality", "header": "Modalidad", "type": "text", "width": 30},
     {"field": "contract_type", "header": "Tipo de contrato", "type": "text", "width": 20},
-    {"field": "matched_searches", "header": "Búsquedas guardadas", "type": "searches", "width": 30},
     {"field": "published_at", "header": "Publicación", "type": "datetime", "width": 17},
     {"field": "last_published_at", "header": "Última publicación", "type": "datetime", "width": 17},
     {"field": "phase", "header": "Fase", "type": "text", "width": 24},
     {"field": "status", "header": "Estado", "type": "text", "width": 16},
     {"field": "reference", "header": "Referencia", "type": "text", "width": 24},
     {"field": "url", "header": "Enlace", "type": "link", "width": 18},
+    {"field": "document_name", "header": "Documento enlazado", "type": "text", "width": 30},
     {"field": "description", "header": "Descripción", "type": "text", "width": 60},
     {"field": "unspsc_codes", "header": "Códigos UNSPSC", "type": "list", "width": 24},
     {"field": "awarded_supplier", "header": "Adjudicatario", "type": "text", "width": 30},
@@ -45,8 +46,10 @@
   "labels": {
     "deadline_status": {"open": "Vigente", "no_deadline": "Sin fecha de cierre", "closed": "Cerrado"},
     "record_type": {"tender": "Convocatoria", "information_request": "Solicitud de información", "undetermined": "Sin determinar"},
-    "link": {"available": "Disponible", "missing": "Sin enlace público"}
+    "url_type": {"process": "Disponible", "other_phase": "Otra fase", "contract": "Disponible", "document": "Documento", "none": "Sin enlace público"},
+    "search_match": "Sí"
   },
+  "link_actions": {"process": "Ver proceso", "other_phase": "Ver otra fase", "contract": "Ver proceso", "document": "Abrir documento"},
   "info": {
     "title": "Procesos de contratación del SECOP II",
     "source_label": "Fuente",

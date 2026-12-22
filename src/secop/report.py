@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from secop.config import PipelineConfig
-from secop.export import CSV_FILE, PROCESSES_FILE, STATUS_FILE, XLSX_FILE, ColumnsSpec
+from secop.export import CONFIG_FILE, CSV_FILE, PROCESSES_FILE, STATUS_FILE, XLSX_FILE, ColumnsSpec
 from secop.matching import (
     IGNORED_BY_COMBINATION,
     Search,
@@ -32,6 +32,7 @@ DEFAULT_SEED = 20261222
 
 STATUS_KEYS = ("open", "no_deadline", "closed")
 RECORD_TYPE_KEYS = ("tender", "information_request", "undetermined")
+URL_TYPE_KEYS = ("process", "other_phase", "contract", "document", "none")
 
 
 def _megabytes(value: int | None) -> str:
@@ -266,6 +267,44 @@ def format_term_effects(status: dict[str, Any], config: PipelineConfig) -> list[
     return lines
 
 
+def format_links(status: dict[str, Any]) -> list[str]:
+    """Counts by ``url_type`` and the outcome of each support dataset."""
+    if "url_type_output" not in status:
+        return []
+    lines = [
+        "",
+        "### Enlaces por tipo (`url_type`)",
+        "",
+        "| `url_type` | En la salida | Vigentes |",
+        "|---|---:|---:|",
+    ]
+    for key in URL_TYPE_KEYS:
+        lines.append(
+            f"| `{key}` | {status['url_type_output'][key]:,} | {status['url_type_current'][key]:,} |"
+        )
+    lines += [
+        "",
+        "### Conjuntos de apoyo",
+        "",
+        "| Paso | Conjunto | Resultado | Procesos consultados | Lotes | Filas | Procesos con filas | Enlaces agregados |",
+        "|---|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for lookup in status.get("link_lookups", []):
+        outcome = "omitido" if lookup["skipped"] else ("bien" if lookup["ok"] else "FALLÓ")
+        lines.append(
+            f"| {lookup['step']} | `{lookup['dataset']}` | {outcome} | {lookup['processes_queried']:,}"
+            f" | {lookup['batches']:,} | {lookup['rows_received']:,} | {lookup['processes_with_rows']:,}"
+            f" | {lookup['links_added']:,} |"
+        )
+    for failure in status.get("link_lookup_failures", []):
+        lines += [
+            "",
+            f"**Advertencia:** el conjunto `{failure['dataset']}` ({failure['step']}) falló y la"
+            f" corrida siguió sin ese paso. Error: {_cell(failure['error'])}",
+        ]
+    return lines
+
+
 def format_columns(columns: ColumnsSpec) -> list[str]:
     lines = [
         "",
@@ -283,7 +322,8 @@ def format_columns(columns: ColumnsSpec) -> list[str]:
         )
     for column in columns.columns:
         number += 1
-        lines.append(f"| {number} | {column['header']} | `{column['field']}` | {column['type']} |")
+        source = f"`{column['field']}`" + (f" = `{column['search_id']}`" if column.get("search_id") else "")
+        lines.append(f"| {number} | {column['header']} | {source} | {column['type']} |")
     lines.append("")
     lines.append(
         "El CSV tiene las mismas columnas sin las tres del usuario, y una columna"
@@ -347,6 +387,7 @@ def build_report(
             f"| Sin modalidad informada | {status['without_modality_output']:,} | {status['without_modality_current']:,} |",
             f"| Sin enlace público | {status['without_url_output']:,} | {status['current_without_url']:,} |",
         ]
+    lines += format_links(status)
     lines += [
         "",
         "### Búsquedas guardadas (procesos desde published_since)",
@@ -371,6 +412,8 @@ def build_report(
         f"- {PROCESSES_FILE} comprimido (gzip): {_megabytes(status['processes_json_gzip_bytes'])}",
         f"- {CSV_FILE}: {_megabytes(status.get('processes_csv_bytes'))}",
         f"- {XLSX_FILE}: {_megabytes(status.get('processes_xlsx_bytes'))}",
+        f"- {CONFIG_FILE}: {_megabytes(status.get('config_json_bytes'))}",
+        f"- Consulta de enlaces de respaldo: {status.get('link_lookup_seconds', '?')} s",
         "",
         f"### Muestra al azar (semilla {seed}, hasta {sample_size} por búsqueda)",
     ]

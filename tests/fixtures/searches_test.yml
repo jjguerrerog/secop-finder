@@ -10,6 +10,14 @@ defaults:
       - Solicitud de información a los Proveedores
     undetermined:
       - Subasta de prueba
+  document_datasets: [dmgg-8hin, h4m3-b4e2]
+  document_priority:
+    - aviso de convocatoria
+    - pliego
+    - invitacion
+    - estudios previos
+    - estudio previo
+    - ficha tecnica
 
 synonyms:
   - ["acueducto*", "sistema de abastecimiento de agua"]

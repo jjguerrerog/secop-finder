@@ -16,16 +16,30 @@ from secop.export import OUTPUT_COLUMNS, load_columns
 from secop.matching import normalize_text
 from secop.pipeline import run_build
 
-OUTPUT_FILES = ("processes.json", "processes.csv", "processes.xlsx", "status.json")
+OUTPUT_FILES = ("processes.json", "processes.csv", "processes.xlsx", "config.json", "status.json")
 
 
 class FakeClient:
-    """Serves fixture rows as pages; can fail mid-download or report a wrong count."""
+    """Serves fixture rows as pages; can fail mid-download or report a wrong count.
 
-    def __init__(self, rows: list[dict[str, Any]], count: int | None = None, fail_on_page: int | None = None) -> None:
+    ``support`` maps a support dataset id (contracts, documents) to its saved
+    rows; ``failing`` lists support datasets that raise like a failed API.
+    """
+
+    def __init__(
+        self,
+        rows: list[dict[str, Any]],
+        count: int | None = None,
+        fail_on_page: int | None = None,
+        support: dict[str, list[dict[str, Any]]] | None = None,
+        failing: tuple[str, ...] = (),
+    ) -> None:
         self.rows = rows
         self.count = len(rows) if count is None else count
         self.fail_on_page = fail_on_page
+        self.support = support or {}
+        self.failing = set(failing)
+        self.support_queries: list[tuple[str, list[str]]] = []
         self.last_modified = "Mon, 21 Dec 2026 08:37:36 GMT"
         self.where: str | None = None
 
@@ -33,11 +47,36 @@ class FakeClient:
         self.where = where
         return self.count
 
-    def iter_pages(self, where: str, page_size: int, cache_dir: Path | None = None):
+    def iter_pages(self, where: str, page_size: int, cache_dir: Path | None = None, columns=None):
         for number, start in enumerate(range(0, len(self.rows), page_size)):
             if number == self.fail_on_page:
                 raise SocrataError("simulated download failure")
             yield self.rows[start : start + page_size]
+
+    def for_dataset(self, dataset_id: str) -> FakeSupportClient:
+        return FakeSupportClient(self, dataset_id)
+
+
+class FakeSupportClient:
+    """Answers ``<field> in ('id1', ...)`` queries from the saved support rows."""
+
+    def __init__(self, parent: FakeClient, dataset_id: str) -> None:
+        self.parent = parent
+        self.dataset_id = dataset_id
+
+    def iter_pages(self, where: str, columns, page_size: int, cache_dir: Path | None = None):
+        if self.dataset_id in self.parent.failing:
+            raise SocrataError(f"simulated failure of {self.dataset_id}")
+        field, _, values = where.partition(" in ")
+        ids = re.findall(r"'((?:[^']|'')*)'", values)
+        self.parent.support_queries.append((self.dataset_id, ids))
+        rows = [
+            {k: v for k, v in row.items() if k in columns}
+            for row in self.parent.support.get(self.dataset_id, [])
+            if row.get(field.strip()) in ids
+        ]
+        if rows:
+            yield rows
 
 
 def build(tmp_path: Path, config, rows, **client_kwargs) -> dict[str, Any]:
@@ -238,6 +277,7 @@ def _real_config_words() -> set[str]:
     words.update(member for group in real.synonyms for member in group)
     words.update(real.excluded_modalities)
     words.update(m for modalities in real.record_types.values() for m in modalities)
+    words.update(real.document_priority)
     return {normalize_text(w).rstrip("*").strip() for w in words}
 
 

@@ -47,7 +47,7 @@ def _synthetic_rows(fixture_groups) -> list[dict[str, Any]]:
 def built(tmp_path_factory, fixture_rows, fixture_groups, config) -> dict[str, Any]:
     out = tmp_path_factory.mktemp("export")
     rows = fixture_rows + _synthetic_rows(fixture_groups)
-    columns = load_columns(COLUMNS_PATH)
+    columns = load_columns(COLUMNS_PATH).bind_searches([(s.id, s.name) for s in config.searches])
     run_build(config, out, FakeClient(rows), FIXTURE_NOW, columns, page_size=25)
     processes = json.loads((out / "processes.json").read_text(encoding="utf-8"))["processes"]
     raw_csv = (out / "processes.csv").read_bytes()
@@ -104,6 +104,13 @@ def test_headers_follow_columns_json(built) -> None:
     assert "Marca" not in built["csv_header"]
     link_index = built["csv_header"].index("Enlace")
     assert built["csv_header"][link_index + 1] == "URL"
+
+
+def test_csv_headers_are_excel_headers_without_user_columns_plus_url(built) -> None:
+    excel = _excel_headers(built["sheet"])[len(built["columns"].user_columns) :]
+    link = excel.index("Enlace")
+    assert built["csv_header"] == excel[: link + 1] + ["URL"] + excel[link + 1 :]
+    assert built["csv_header"] != excel
 
 
 def test_csv_is_utf8_with_bom_and_commas(built) -> None:
@@ -259,9 +266,7 @@ def test_internal_values_shown_in_spanish(built) -> None:
         "Solicitud de información",
         "Sin determinar",
     }
-    searches = {r[_col(headers, "Búsquedas guardadas")].value for r in rows} - {None}
-    assert "Hidrología e hidráulica" in searches
-    assert not any("hydrology" in s for s in searches)
+    assert "Búsquedas guardadas" not in headers
     modalities = {r[_col(headers, "Modalidad")].value for r in rows}
     assert "Sin modalidad informada" in modalities and None not in modalities
 
@@ -271,3 +276,68 @@ def test_titles_without_phase_suffix(built, fixture_rows) -> None:
     assert sum((r.get("nombre_del_procedimiento") or "").endswith(suffix) for r in fixture_rows) >= 3
     titles = [p["title"] or "" for p in built["processes"]]
     assert not any(t.endswith(suffix) for t in titles)
+
+
+def test_one_column_per_search_after_record_type(built, config) -> None:
+    """SPEC §7: one "Sí"/empty column per saved search, in searches.yml order,
+    right after "Tipo de registro"."""
+    sheet = built["sheet"]
+    headers = _excel_headers(sheet)
+    names = [s.name for s in config.searches]
+    start = headers.index("Tipo de registro") + 1
+    assert headers[start : start + len(names)] == names
+    csv_start = built["csv_header"].index("Tipo de registro") + 1
+    assert built["csv_header"][csv_start : csv_start + len(names)] == names
+    rows = _excel_rows(sheet)
+    for process, xrow, crow in zip(built["processes"], rows, built["csv_rows"]):
+        for search in config.searches:
+            expected = "Sí" if search.id in process["matched_searches"] else None
+            assert xrow[headers.index(search.name)].value == expected
+            assert crow[built["csv_header"].index(search.name)] == (expected or "")
+    assert any(r[headers.index(names[0])].value == "Sí" for r in rows)
+
+
+def test_process_in_two_searches_has_yes_in_both(tmp_path, fixture_groups, config) -> None:
+    base = fixture_groups["open_published"][0]
+    row = {
+        **base,
+        "id_del_portafolio": "CO1.BDOS.99999902",
+        "id_del_proceso": "CO1.REQ.99999902",
+        "nombre_del_procedimiento": "Estudio hidrológico de la cuenca y diseño del acueducto",
+    }
+    columns = load_columns(COLUMNS_PATH)
+    run_build(config, tmp_path, FakeClient([row]), FIXTURE_NOW, columns, page_size=25)
+    process = json.loads((tmp_path / "processes.json").read_text(encoding="utf-8"))["processes"][0]
+    assert process["matched_searches"] == ["hydrology", "water_supply"]
+    sheet = openpyxl.load_workbook(tmp_path / "processes.xlsx")["Procesos"]
+    headers = _excel_headers(sheet)
+    values = {s.name: sheet.cell(2, headers.index(s.name) + 1).value for s in config.searches}
+    assert values == {
+        "Hidrología e hidráulica": "Sí",
+        "Inundaciones y gestión del riesgo": None,
+        "Acueducto y saneamiento": "Sí",
+    }
+    csv_rows = list(csv.reader(io.StringIO((tmp_path / "processes.csv").read_text(encoding="utf-8-sig"))))
+    assert [csv_rows[1][csv_rows[0].index(s.name)] for s in config.searches] == ["Sí", "", "Sí"]
+
+
+@pytest.mark.parametrize("name", ["Entidad", "entidad ", "URL", "Marca", "Acueducto y saneamiento"])
+def test_search_name_repeating_a_header_is_a_config_error(config, name) -> None:
+    from secop.config import ConfigError
+
+    columns = load_columns(COLUMNS_PATH)
+    searches = [(s.id, s.name) for s in config.searches] + [("other", name)]
+    with pytest.raises(ConfigError, match="repeats"):
+        columns.bind_searches(searches)
+
+
+def test_cli_rejects_search_name_equal_to_a_header(tmp_path) -> None:
+    from secop.cli import main
+
+    bad = tmp_path / "searches.yml"
+    bad.write_text(
+        "defaults:\n  published_since: 2025-01-01\n"
+        "searches:\n  - id: x\n    name: Título\n    include: [abc]\n",
+        encoding="utf-8",
+    )
+    assert main(["--config", str(bad), "build", "--output", str(tmp_path / "out"), "--dry-run"]) == 2

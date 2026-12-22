@@ -20,7 +20,12 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-DATASET_URL = "https://www.datos.gov.co/resource/p6dx-8zbt.json"
+RESOURCE_URL_TEMPLATE = "https://www.datos.gov.co/resource/{dataset}.json"
+PROCESSES_DATASET = "p6dx-8zbt"
+# Support dataset for links (SPEC sections 3 and 5). Document datasets, one per
+# year, are listed in searches.yml (defaults.document_datasets).
+CONTRACTS_DATASET = "jbjy-vk9h"
+DATASET_URL = RESOURCE_URL_TEMPLATE.format(dataset=PROCESSES_DATASET)
 DEFAULT_PAGE_SIZE = 50_000
 DEFAULT_TIMEOUT_SECONDS = 600
 DEFAULT_MAX_RETRIES = 6
@@ -152,6 +157,24 @@ class SocrataClient:
             self.headers["X-App-Token"] = app_token
         self.last_modified: str | None = None
 
+    @property
+    def dataset_id(self) -> str:
+        """``p6dx-8zbt`` for ``.../resource/p6dx-8zbt.json``."""
+        return self.base_url.rstrip("/").rsplit("/", 1)[-1].removesuffix(".json")
+
+    def for_dataset(self, dataset_id: str) -> SocrataClient:
+        """A client for another dataset that shares the session, token, retries and waits."""
+        client = SocrataClient(
+            base_url=RESOURCE_URL_TEMPLATE.format(dataset=dataset_id),
+            session=self.session,
+            timeout_seconds=self.timeout_seconds,
+            max_retries=self.max_retries,
+            backoff_seconds=self.backoff_seconds,
+            sleep=self.sleep,
+        )
+        client.headers = dict(self.headers)
+        return client
+
     def _wait_seconds(self, attempt: int, response: requests.Response | None) -> float:
         if response is not None:
             retry_after = response.headers.get("Retry-After", "")
@@ -226,7 +249,8 @@ class SocrataClient:
         if page_size <= 0:
             raise ValueError("page_size must be positive.")
         params = {"$select": ",".join(columns), "$where": where, "$order": STABLE_ORDER}
-        page_cache = _page_cache_dir(cache_dir, params, page_size)
+        # The dataset is part of the cache key: two datasets can share a query.
+        page_cache = _page_cache_dir(cache_dir, {**params, "dataset": self.dataset_id}, page_size)
         offset = 0
         while True:
             page = _read_cached_page(page_cache, offset)
@@ -236,8 +260,9 @@ class SocrataClient:
                 if not isinstance(page, list):
                     raise SocrataError(f"Expected a list of rows, got {type(page).__name__}.")
                 logger.info(
-                    "Page at offset %d: %d rows in %.1f s",
+                    "Page at offset %d of %s: %d rows in %.1f s",
                     offset,
+                    self.dataset_id,
                     len(page),
                     time.perf_counter() - started,
                 )

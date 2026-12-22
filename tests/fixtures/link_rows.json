@@ -1,0 +1,1398 @@
+{
+ "description": "Respuestas reales guardadas para las pruebas de enlaces (SPEC sección 5).",
+ "fetched_with_now": "2026-12-22T17:30:00",
+ "license": "CC BY-SA 4.0 - Agencia Nacional de Contratación Pública, Colombia Compra Eficiente",
+ "examples": {
+  "CO1.BDOS.11056379": "other_phase: the latest row has no link; an older phase has one",
+  "CO1.BDOS.11285291": "contract: the contracts dataset links to OpportunityDetail",
+  "CO1.BDOS.11284628": "contract: the contracts dataset links to OpportunityDetail",
+  "CO1.BDOS.11320954": "document: several useful files; 'aviso de convocatoria' wins",
+  "CO1.BDOS.11322112": "none: files exist but none matches document_priority",
+  "CO1.BDOS.11322564": "none: no rows in any support dataset"
+ },
+ "processes": [
+  {
+   "id_del_portafolio": "CO1.BDOS.11322112",
+   "id_del_proceso": "CO1.REQ.11516611",
+   "referencia_del_proceso": "EM 124-2026",
+   "entidad": "SUBRED INTEGRADA DE SERVICIOS DE SALUD SUR E.S.E.**",
+   "nit_entidad": "900958564",
+   "departamento_entidad": "Distrito Capital de Bogotá",
+   "ciudad_entidad": "Bogotá",
+   "nombre_del_procedimiento": "PRESTACIÓN DE SERVICIOS PARA LA RECOLECCIÓN; TRANSPORTE; CONSERVACIÓN; PROCESAMIENTO; ESTUDIO; INTERPRETACIÓN Y ENTREGA DE RESULTADOS DE MUESTRAS ANATOMOPATOLÓGICAS; CITOLÓGICAS; BIOPSIAS Y ESPECÍMENE",
+   "descripci_n_del_procedimiento": "PRESTACIÓN DE SERVICIOS PARA LA RECOLECCIÓN, TRANSPORTE, CONSERVACIÓN, PROCESAMIENTO, ESTUDIO, INTERPRETACIÓN Y ENTREGA DE RESULTADOS DE MUESTRAS ANATOMOPATOLÓGICAS, CITOLÓGICAS, BIOPSIAS Y ESPECÍMENES, INCLUIDOS LOS ESTUDIOS DE INMUNOHISTOQUÍMICA Y COLORACIONES ESPECIALES, PROVENIENTES DE LOS DIFERENTES SERVICIOS ASISTENCIALES DE LA SUBRED INTEGRADA DE SERVICIOS DE SALUD SUR E.S.E., ASÍ COMO LA CUSTODIA Y CONSERVACIÓN DEL MATERIAL DERIVADO DE SU PROCESAMIENTO.",
+   "modalidad_de_contratacion": "Solicitud de información a los Proveedores",
+   "tipo_de_contrato": "No Especificado",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "0",
+   "fecha_de_publicacion_del": "2026-12-15T12:33:13.167",
+   "fecha_de_ultima_publicaci": "2026-12-15T12:33:13.167",
+   "fecha_de_recepcion_de": "2026-12-22T16:00:00.000",
+   "codigo_principal_de_categoria": "V1.41104100",
+   "categorias_adicionales": "V141104000, V141104001, V141104002, V141104003, V141104004, V141104014, V141104101, V141104102, V141104107, V141104108, V141104109, V141104111, V141104125, V141104126, V141104800, V141104821, V141105200, V141105201, V141105202, V141105203, V141105204, V141105205, V141105206, V141105207, V141105208, V141105209, V141116112, V141116113, V141122400, V142261500, V142292800, V142292801, V142292802, V142292803, V142294900, V142294901, V142294903, V142294904, V142294906, V142294907, V142294909, V1422949",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11322564",
+   "id_del_proceso": "CO1.REQ.11516454",
+   "referencia_del_proceso": "SC 241 2026",
+   "entidad": "DIRECCION DE ANTINARCOTICOS",
+   "nit_entidad": "800141379",
+   "departamento_entidad": "Distrito Capital de Bogotá",
+   "ciudad_entidad": "Bogotá",
+   "nombre_del_procedimiento": "MANTENIMIENTO PREVENTIVO Y CORRECTIVO DEL ASCENSOR DE REFERENCIA VFEL(GPS-3); INSTALADO EN EL EDIFICIO DE LA DIRECCIÓN DE ANTINARCÓTICOS-POLICÍA NACIONAL; BOGOTA",
+   "descripci_n_del_procedimiento": "MANTENIMIENTO PREVENTIVO Y CORRECTIVO DEL ASCENSOR DE REFERENCIA VFEL(GPS-3), INSTALADO EN EL EDIFICIO DE LA DIRECCIÓN DE ANTINARCÓTICOS-POLICÍA NACIONAL, BOGOTA",
+   "modalidad_de_contratacion": "Solicitud de información a los Proveedores",
+   "tipo_de_contrato": "No Especificado",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "0",
+   "fecha_de_publicacion_del": "2026-12-15T09:03:34.530",
+   "fecha_de_ultima_publicaci": "2026-12-15T09:03:34.530",
+   "fecha_de_recepcion_de": "2026-12-22T16:00:00.000",
+   "codigo_principal_de_categoria": "V1.72101506",
+   "categorias_adicionales": "No definido",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11284628",
+   "id_del_proceso": "CO1.REQ.11477588",
+   "referencia_del_proceso": "100.23.21.20260055",
+   "entidad": "RED DE SALUD DEL ORIENTE ESE",
+   "nit_entidad": "805027337",
+   "departamento_entidad": "Valle del Cauca",
+   "ciudad_entidad": "Cali",
+   "nombre_del_procedimiento": "INSUMOS Y DISPOSITIVOS ODONTOLOGICOS",
+   "descripci_n_del_procedimiento": "SUMINISTRO DE INSUMOS Y DISPOSITIVOS ODONTOLOGICOS REQUERIDOS PARA LA PRESTACION DE SERVICIOS DE SALUD ORAL EN LA RED DE SALUD DEL ORIENTE E.S.E.",
+   "modalidad_de_contratacion": "No Definido",
+   "tipo_de_contrato": "Suministros",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "310560580",
+   "fecha_de_publicacion_del": "2026-12-04T12:43:31.715",
+   "fecha_de_ultima_publicaci": "2026-12-04T12:43:31.715",
+   "codigo_principal_de_categoria": "V1.42151600",
+   "categorias_adicionales": "V1.42151600",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11320954",
+   "id_del_proceso": "CO1.REQ.11515426",
+   "referencia_del_proceso": "SA-SI-004-2026",
+   "entidad": "MUNICIPIO DE PALERMO HUILA",
+   "nit_entidad": "891180021",
+   "departamento_entidad": "Huila",
+   "ciudad_entidad": "Palermo",
+   "nombre_del_procedimiento": "COMPRAVENTA DE KITS ESCOLARES Y/O PAQUETES ESCOLARES PARA CADA UNO DE LOS ESTUDIANTES MATRICULADOS EN LAS INSTITUCIONES EDUCATIVAS OFICIALES DEL MUNICIPIO DE PALERMO; HUILA",
+   "descripci_n_del_procedimiento": "COMPRAVENTA DE KITS ESCOLARES Y/O PAQUETES ESCOLARES PARA CADA UNO DE LOS ESTUDIANTES MATRICULADOS EN LAS INSTITUCIONES EDUCATIVAS OFICIALES DEL MUNICIPIO DE PALERMO, HUILA",
+   "modalidad_de_contratacion": "Selección abreviada subasta inversa",
+   "tipo_de_contrato": "Compraventa",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "332856070",
+   "fecha_de_publicacion_del": "2026-12-14T23:55:52.792",
+   "fecha_de_ultima_publicaci": "2026-12-14T23:55:52.792",
+   "fecha_de_recepcion_de": "2026-12-26T10:00:00.000",
+   "codigo_principal_de_categoria": "V1.14111514",
+   "categorias_adicionales": "V124111503, V141111604, V144121618, V144121619, V144121701, V144121706, V144121707, V144121804, V144122027, V153121602, V153121603, V155101510, V160121204, V160124317",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11056379",
+   "id_del_proceso": "CO1.REQ.11245275",
+   "referencia_del_proceso": "LP-MP-005-2026",
+   "entidad": "MUNICIPIO DE PLATO",
+   "nit_entidad": "891780051",
+   "departamento_entidad": "Magdalena",
+   "ciudad_entidad": "Plato",
+   "nombre_del_procedimiento": "CONSTRUCCION DEL SISTEMA DE ACUEDUCTO DEL CORREGIMIENTO DE CERRO GRANDE Y OPTIMIZACION ENERGETICA DEL ACUEDUCTO DEL CORREGIMIENTO DE SAN JOSE DE PURGATORIO; ZONA RURAL DEL MUNICIPIO DE PLATO",
+   "descripci_n_del_procedimiento": "CONSTRUCCIÓN DEL SISTEMA DE ACUEDUCTO DEL CORREGIMIENTO DE CERRO GRANDE Y OPTIMIZACIÓN ENERGÉTICA DEL ACUEDUCTO DEL CORREGIMIENTO DE SAN JOSÉ DE PURGATORIO, ZONA RURAL DEL MUNICIPIO DE PLATO",
+   "modalidad_de_contratacion": "Licitación pública Obra Publica",
+   "tipo_de_contrato": "Obra",
+   "fase": "Presentación de observaciones",
+   "estado_del_procedimiento": "Evaluación",
+   "precio_base": "1040000000",
+   "fecha_de_publicacion_del": "2026-10-30T15:53:23.942",
+   "fecha_de_ultima_publicaci": "2026-10-30T15:53:23.942",
+   "fecha_de_recepcion_de": "2026-12-01T08:00:00.000",
+   "codigo_principal_de_categoria": "V1.72141119",
+   "categorias_adicionales": "No definido",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11153725"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11285291",
+   "id_del_proceso": "CO1.REQ.11478736",
+   "referencia_del_proceso": "PN HOCEN CD 1219 2026",
+   "entidad": "HOSPITAL CENTRAL DE LA POLICIA",
+   "nit_entidad": "830067597",
+   "departamento_entidad": "Distrito Capital de Bogotá",
+   "ciudad_entidad": "Bogotá",
+   "nombre_del_procedimiento": "TECNICO ASISTENCIAL AUXILIAR\tENFERMERIA HOSPITALIZACION",
+   "descripci_n_del_procedimiento": "PRESTACION DE SERVICIOS PROFESIONALES COMO TECNICO ASISTENCIAL AUXILIAR\tENFERMERIA HOSPITALIZACION",
+   "modalidad_de_contratacion": "No Definido",
+   "tipo_de_contrato": "Prestación de servicios",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "16049305",
+   "fecha_de_publicacion_del": "2026-12-04T12:46:05.230",
+   "fecha_de_ultima_publicaci": "2026-12-04T12:46:05.230",
+   "codigo_principal_de_categoria": "V1.80111600",
+   "categorias_adicionales": "V1.80111600",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  },
+  {
+   "id_del_portafolio": "CO1.BDOS.11056379",
+   "id_del_proceso": "CO1.REQ.11518954",
+   "referencia_del_proceso": "LP-MP-005-2026 (Fase de Selección (Presentación de ofertas))",
+   "entidad": "MUNICIPIO DE PLATO",
+   "nit_entidad": "891780051",
+   "departamento_entidad": "Magdalena",
+   "ciudad_entidad": "Plato",
+   "nombre_del_procedimiento": "CONSTRUCCION DEL SISTEMA DE ACUEDUCTO DEL CORREGIMIENTO DE CERRO GRANDE Y OPTIMIZACION ENERGETICA DEL ACUEDUCTO DEL CORREGIMIENTO DE SAN JOSE DE PURGATORIO; ZONA RURAL DEL MUNICIPIO DE PLATO (Fase de",
+   "descripci_n_del_procedimiento": "CONSTRUCCIÓN DEL SISTEMA DE ACUEDUCTO DEL CORREGIMIENTO DE CERRO GRANDE Y OPTIMIZACIÓN ENERGÉTICA DEL ACUEDUCTO DEL CORREGIMIENTO DE SAN JOSÉ DE PURGATORIO, ZONA RURAL DEL MUNICIPIO DE PLATO",
+   "modalidad_de_contratacion": "Licitación pública Obra Publica",
+   "tipo_de_contrato": "Obra",
+   "estado_del_procedimiento": "Publicado",
+   "precio_base": "1040000000",
+   "fecha_de_publicacion_del": "2026-12-15T16:33:20.023",
+   "fecha_de_ultima_publicaci": "2026-12-15T16:33:20.023",
+   "fecha_de_recepcion_de": "2026-12-23T08:00:00.000",
+   "codigo_principal_de_categoria": "V1.72141119",
+   "categorias_adicionales": "V172154300",
+   "nombre_del_proveedor": "No Definido",
+   "valor_total_adjudicacion": "0",
+   "urlproceso": {
+    "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+   }
+  }
+ ],
+ "datasets": {
+  "jbjy-vk9h": [
+   {
+    "proceso_de_compra": "CO1.BDOS.11285291",
+    "id_contrato": "CO1.PCCNTR.10262636",
+    "urlproceso": {
+     "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11331084&isFromPublicArea=True&isModal=true&asPopupView=true"
+    }
+   },
+   {
+    "proceso_de_compra": "CO1.BDOS.11284628",
+    "id_contrato": "CO1.PCCNTR.10262428",
+    "urlproceso": {
+     "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11331080&isFromPublicArea=True&isModal=true&asPopupView=true"
+    }
+   }
+  ],
+  "dmgg-8hin": [
+   {
+    "proceso": "CO1.BDOS.11285291",
+    "id_documento": "904516536",
+    "nombre_archivo": "CONTRATO MANUELA BOYACA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904516536&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "847955"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752647",
+    "nombre_archivo": "Formato 7-  Factor de calidad.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752647&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "101595"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752653",
+    "nombre_archivo": "Formato 13  Acreditacion Mipyme.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752653&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "101678"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244802",
+    "nombre_archivo": "Formato 8- Vinculación de personas con discapacidad.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244802&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "232560"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "905145607",
+    "nombre_archivo": "CO1_PCCNTR_10262428_Firmado.pdf",
+    "fecha_carga": "2026-12-06T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=905145607&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "93225"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752663",
+    "nombre_archivo": "12.COMUNICACION EXTERNA - COPIA DE OFERTA SECOP II.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752663&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "468697"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752635",
+    "nombre_archivo": "10. Licencia de Construcción Acueducto Cerro Grande.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752635&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "2656606"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752667",
+    "nombre_archivo": "16. Documento Base o Pliegos Tipo.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752667&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1504917"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752661",
+    "nombre_archivo": "12. CAMARA DE COMERCIO VEEDURIA.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752661&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "4445200"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244790",
+    "nombre_archivo": "10. Licencia de Construcción Acueducto Cerro Grande.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244790&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "2656606"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244808",
+    "nombre_archivo": "Formulario 1- Formulario de Presupuesto Oficial CCE-EICP-FM-47 (Obra pública) APSAB (R).xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244808&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "706947"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929730",
+    "nombre_archivo": "10. ANEXOS Y FORMATOS PROCESO SA-SI-004-2026.docx",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929730&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "docx",
+    "tamanno_archivo": "59029"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561694",
+    "nombre_archivo": "4. DESIGNACION DE SUPERVISOR.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561694&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "172142"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752668",
+    "nombre_archivo": "Z. CDP ACUDECUTOS CERRO GRANDE.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752668&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "637350"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752630",
+    "nombre_archivo": "03. AIU - Optimización y construcción de Acueductos Rurales 2026.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752630&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "997058"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244804",
+    "nombre_archivo": "Formato 10 - Factores de desempate.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244804&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "321370"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463606",
+    "nombre_archivo": "5. DOCUMENTOS DEL CONTRATISTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463606&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "5631032"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752629",
+    "nombre_archivo": "02. Estudios Previos Licitación Pública.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752629&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "3227829"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244803",
+    "nombre_archivo": "Formato 9- Puntaje de Industria Nacional.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244803&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "298962"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752631",
+    "nombre_archivo": "05. APU - Optimización y construcción de Acueductos Rurales 2026.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752631&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "24487288"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929728",
+    "nombre_archivo": "8. AVISO DE CONVOCATORIA PROCESO SA-SI-004-2026.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929728&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "436484"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752636",
+    "nombre_archivo": "11. Certificado de sana posesion Cerro Grande.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752636&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "218810"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752650",
+    "nombre_archivo": "Formato 10 - Factores de desempate.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752650&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "321370"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244805",
+    "nombre_archivo": "Formato 11 - Autorización para el tratamiento de datos personales.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244805&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "176817"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244794",
+    "nombre_archivo": "Anexo 5- Minuta del Contrato.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244794&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "313950"
+   },
+   {
+    "proceso": "CO1.BDOS.11285291",
+    "id_documento": "904364799",
+    "nombre_archivo": "ESTUDIO PREVIO MANUELA BOPYACA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904364799&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "3513713"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752641",
+    "nombre_archivo": "Formato 1- Carta de Presentación de la Oferta.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752641&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "131277"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752659",
+    "nombre_archivo": "Matriz 4 - Bienes Relevantes.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752659&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "280265"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752666",
+    "nombre_archivo": "15. AVISO WEB (3).pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752666&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "300939"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244785",
+    "nombre_archivo": "03. AIU - Optimización y construcción de Acueductos Rurales 2026.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244785&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "997058"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752640",
+    "nombre_archivo": "Anexo 5- Minuta del Contrato.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752640&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "313950"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752646",
+    "nombre_archivo": "Formato 6- Pago de Seguridad Social y Aportes Legales.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752646&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "135820"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752664",
+    "nombre_archivo": "13. RTA OBSERVACIONES DEF LP-MP-005-2026.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752664&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "2312828"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752665",
+    "nombre_archivo": "14. Resoluciòn de Apertura (1).pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752665&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "358858"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929721",
+    "nombre_archivo": "1. FICHA SEPPI Y MGA DEL PROCESO COMPRAVENTA KITS ESCOLARES.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929721&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "326065"
+   },
+   {
+    "proceso": "CO1.BDOS.11285291",
+    "id_documento": "908060466",
+    "nombre_archivo": "CO1_PCCNTR_10262636_En ejecución.pdf",
+    "fecha_carga": "2026-12-10T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=908060466&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "97306"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244783",
+    "nombre_archivo": "01. Aviso de Convocatoria.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244783&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "282149"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244787",
+    "nombre_archivo": "07.Cronograma.xlsm",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244787&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsm",
+    "tamanno_archivo": "37075"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752652",
+    "nombre_archivo": "Formato 12  Acreditacion emprendimiento y empresa de mujeres.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752652&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "154905"
+   },
+   {
+    "proceso": "CO1.BDOS.11285291",
+    "id_documento": "907885631",
+    "nombre_archivo": "CO1_PCCNTR_10262636_Firmado.pdf",
+    "fecha_carga": "2026-12-10T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=907885631&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "97144"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244801",
+    "nombre_archivo": "Formato 7-  Factor de calidad.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244801&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "101595"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244809",
+    "nombre_archivo": "Matriz 2 - Indicadores Financieros y Organizacionales CCE-EICP-FM-45 (Obra p - copia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244809&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "167440"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561695",
+    "nombre_archivo": "5. DOCUMENTOS DEL CONTRATISTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561695&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "5631032"
+   },
+   {
+    "proceso": "CO1.BDOS.11322112",
+    "id_documento": "910458752",
+    "nombre_archivo": "CO-CBS-FT-06 V4 SOLICITUD DE ESTUDIO DE MERCADO PATOLOGIA CON ajustes de contratacion.docx",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910458752&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "docx",
+    "tamanno_archivo": "89714"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904362349",
+    "nombre_archivo": "2. ANALISIS DEL SECTOR.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904362349&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "2776398"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929724",
+    "nombre_archivo": "4. FICHA TECNICA COMPRAVENTA KITS ESCOLARES.xlsx",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929724&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "23358"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929729",
+    "nombre_archivo": "9. PROYECTO DE PLIEGOS DE CONDICIONES PROCESO SA-SI-004-2026.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929729&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1485742"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244792",
+    "nombre_archivo": "Anexo 3- Glosario.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244792&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "241981"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752651",
+    "nombre_archivo": "Formato 11 - Autorización para el tratamiento de datos personales.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752651&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "176817"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561692",
+    "nombre_archivo": "2.  EVALUACIÓN DE PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561692&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1107619"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752648",
+    "nombre_archivo": "Formato 8- Vinculación de personas con discapacidad.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752648&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "232560"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244800",
+    "nombre_archivo": "Formato 6- Pago de Seguridad Social y Aportes Legales.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244800&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "135820"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244812",
+    "nombre_archivo": "Matriz 3 - Riesgos.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244812&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "399399"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752655",
+    "nombre_archivo": "Matriz 2 - Indicadores Financieros y Organizacionales CCE-EICP-FM-45 (Obra p - copia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752655&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "167440"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244807",
+    "nombre_archivo": "Formato 13  Acreditacion Mipyme.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244807&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "101678"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244797",
+    "nombre_archivo": "Formato 3- Experiencia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244797&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "130940"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "907941819",
+    "nombre_archivo": "APROBACION POLIZA.pdf",
+    "fecha_carga": "2026-12-10T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=907941819&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "329095"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904362352",
+    "nombre_archivo": "5. CDP Y SOLICITUD DE BIENES.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904362352&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "208701"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244798",
+    "nombre_archivo": "Formato 3- Experiencia.xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244798&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "59269"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561696",
+    "nombre_archivo": "6. PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561696&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "486423"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244784",
+    "nombre_archivo": "02. Estudios Previos Licitación Pública.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244784&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "3227829"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561690",
+    "nombre_archivo": "1. EQUIPO EVALUADOR DE PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561690&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "67900"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752662",
+    "nombre_archivo": "12. Observaciones LP-MP-005-2026 Plato I2C (2).pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752662&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "299477"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752660",
+    "nombre_archivo": "12. C.COMUNICACION EXTERNA CARTA PARTICIPACION.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752660&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "428061"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244788",
+    "nombre_archivo": "08. Documento Base o Pliegos Tipo.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244788&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1390521"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244796",
+    "nombre_archivo": "Formato 2 - Conformación de Proponente Plural.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244796&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "134783"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904362350",
+    "nombre_archivo": "3. ESTUDIOS PREVIOS.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904362350&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1247285"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929726",
+    "nombre_archivo": "6. ESTUDIO PREVIOS COMPRAVENTA DE KITS ESCOLARES.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929726&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "2661263"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244813",
+    "nombre_archivo": "Matriz 4 - Bienes Relevantes.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244813&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "280265"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752632",
+    "nombre_archivo": "07.Cronograma.xlsm",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752632&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsm",
+    "tamanno_archivo": "37075"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904362351",
+    "nombre_archivo": "4. SOLICITUD DE OFERTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904362351&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1101044"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244786",
+    "nombre_archivo": "05. APU - Optimización y construcción de Acueductos Rurales 2026.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244786&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "24487288"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904561693",
+    "nombre_archivo": "3. COMPLEMENTO AL CONTRATO.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904561693&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "788196"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752637",
+    "nombre_archivo": "Anexo 3- Glosario.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752637&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "241981"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244789",
+    "nombre_archivo": "09. Formulario 1- Formulario de Presupuesto Oficial CCE-EICP-FM-47 (Obra pública) APSAB (20261007001).xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244789&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "631057"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463589",
+    "nombre_archivo": "4. DESIGNACION DE SUPERVISOR.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463589&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "172142"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244793",
+    "nombre_archivo": "Anexo 4- Pacto de Transparencia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244793&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "160504"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752645",
+    "nombre_archivo": "Formato 4- Capacidad financiera y organizacional extranjero.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752645&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "261342"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752656",
+    "nombre_archivo": "Matriz 1 - Experiencia.xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752656&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "55427"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752649",
+    "nombre_archivo": "Formato 9- Puntaje de Industria Nacional.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752649&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "298962"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463607",
+    "nombre_archivo": "6. PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463607&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "486423"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752657",
+    "nombre_archivo": "Matriz 2 - Indicadores Financieros y Organizacionales CCE-EICP-FM-45 (Obra publica) APSAB.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752657&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "167440"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752638",
+    "nombre_archivo": "Anexo 4- Pacto de Transparencia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752638&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "160504"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929725",
+    "nombre_archivo": "5. COTIZACIONES COMPRAVENTA DE KITS ESCOLARES.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929725&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "3343669"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752633",
+    "nombre_archivo": "08. Documento Base o Pliegos Tipo.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752633&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1390521"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "906109320",
+    "nombre_archivo": "CO1_PCCNTR_10262428_En ejecución.pdf",
+    "fecha_carga": "2026-12-08T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=906109320&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "96028"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "907747558",
+    "nombre_archivo": "RPC 202600623 CASA ODONTOLOGICA IMPO. Y COMER..pdf",
+    "fecha_carga": "2026-12-10T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=907747558&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "26557"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929723",
+    "nombre_archivo": "3. PLAN ANUAL COMPRAVENTA KITS ESCOLARES.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929723&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "301411"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752658",
+    "nombre_archivo": "Matriz 3 - Riesgos.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752658&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "399399"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244799",
+    "nombre_archivo": "Formato 4- Capacidad financiera y organizacional extranjero.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244799&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "261342"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752628",
+    "nombre_archivo": "01. Aviso de Convocatoria.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752628&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "282149"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752644",
+    "nombre_archivo": "Formato 3- Experiencia.xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752644&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "59269"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752643",
+    "nombre_archivo": "Formato 3- Experiencia.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752643&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "130940"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752642",
+    "nombre_archivo": "Formato 2 - Conformación de Proponente Plural.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752642&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "134783"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904362348",
+    "nombre_archivo": "1. DESIGNACIÓN EQUIPO ESTRUCTURADOR.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904362348&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "66952"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752634",
+    "nombre_archivo": "09. Formulario 1- Formulario de Presupuesto Oficial CCE-EICP-FM-47 (Obra pública) APSAB (20261007001).xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752634&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "631057"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244795",
+    "nombre_archivo": "Formato 1- Carta de Presentación de la Oferta.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244795&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "131277"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929722",
+    "nombre_archivo": "2. SOLICITUD Y CERTIFICADO DE DISPONIBILIDAD PRESUPUESTAL COMPRAVENTA KITS ESCOLARES.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929722&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "815803"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "910752654",
+    "nombre_archivo": "Formulario 1- Formulario de Presupuesto Oficial CCE-EICP-FM-47 (Obra pública) APSAB (R).xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910752654&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "706947"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244791",
+    "nombre_archivo": "11. Certificado de sana posesion Cerro Grande.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244791&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "218810"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463546",
+    "nombre_archivo": "1. EQUIPO EVALUADOR DE PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463546&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "67900"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463547",
+    "nombre_archivo": "2.  EVALUACIÓN DE PROPUESTA.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463547&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "1107619"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244806",
+    "nombre_archivo": "Formato 12  Acreditacion emprendimiento y empresa de mujeres.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244806&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "154905"
+   },
+   {
+    "proceso": "CO1.BDOS.11320954",
+    "id_documento": "909929727",
+    "nombre_archivo": "7. Correo de Remision y aprobacion de documentos precontractuales Compraventa de kits escolares.pdf",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=909929727&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "370242"
+   },
+   {
+    "proceso": "CO1.BDOS.11322112",
+    "id_documento": "910458751",
+    "nombre_archivo": "CO-CBS-FT-06 V3 SOLICITUD ESTUDIO DE MERCADO PATOLOGIA.xlsx",
+    "fecha_carga": "2026-12-14T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=910458751&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "33344"
+   },
+   {
+    "proceso": "CO1.BDOS.11284628",
+    "id_documento": "904463586",
+    "nombre_archivo": "3. COMPLEMENTO AL CONTRATO.pdf",
+    "fecha_carga": "2026-12-03T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=904463586&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "788196"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244811",
+    "nombre_archivo": "Matriz 2 - Indicadores Financieros y Organizacionales CCE-EICP-FM-45 (Obra publica) APSAB.pdf",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244811&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "pdf",
+    "tamanno_archivo": "167440"
+   },
+   {
+    "proceso": "CO1.BDOS.11056379",
+    "id_documento": "883244810",
+    "nombre_archivo": "Matriz 1 - Experiencia.xlsx",
+    "fecha_carga": "2026-10-29T19:00:00.000",
+    "url_descarga_documento": {
+     "url": "https://community.secop.gov.co/Public/Archive/RetrieveFile/Index?DocumentId=883244810&InCommunity=False&InPaymentGateway=False&DocUniqueIdentifier="
+    },
+    "extensi_n": "xlsx",
+    "tamanno_archivo": "55427"
+   }
+  ],
+  "h4m3-b4e2": []
+ }
+}

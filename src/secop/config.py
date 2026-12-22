@@ -1,24 +1,34 @@
 """Load ``config/searches.yml`` (SPEC section 4).
 
-``ignore_phrases``, ``synonyms``, ``use_synonyms`` and ``defaults.record_types``
-are optional, so a version 0.2 file still loads. Synonyms are expanded here,
+``ignore_phrases``, ``synonyms``, ``use_synonyms``, ``defaults.record_types``,
+``defaults.document_datasets`` and ``defaults.document_priority`` are optional,
+so version 0.2 and 0.3 files still load. Synonyms are expanded here,
 once, when the configuration is read.
 """
 
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import yaml
 
-from secop.matching import Search, SynonymError, make_search, validate_synonym_groups
+from secop.matching import (
+    Search,
+    SynonymError,
+    make_search,
+    normalize_text,
+    validate_synonym_groups,
+)
 
 # Record types configured by modality lists (SPEC section 5). "tender" is
 # everything else and is not configured.
 RECORD_TYPE_KEYS = ("information_request", "undetermined")
+# Socrata dataset identifiers look like "dmgg-8hin".
+DATASET_ID_PATTERN = re.compile(r"^[a-z0-9]{4}-[a-z0-9]{4}$")
 
 
 class ConfigError(ValueError):
@@ -34,6 +44,8 @@ class PipelineConfig:
     searches: tuple[Search, ...]
     record_types: dict[str, tuple[str, ...]] = field(default_factory=dict)
     synonyms: tuple[tuple[str, ...], ...] = ()
+    document_datasets: tuple[str, ...] = ()
+    document_priority: tuple[str, ...] = ()
 
 
 def _as_tuple(value: Any, field_name: str, owner: str) -> tuple[str, ...]:
@@ -85,6 +97,24 @@ def _parse_synonyms(raw: Any) -> tuple[tuple[str, ...], ...]:
     return tuple(groups)
 
 
+def _parse_document_datasets(raw: Any) -> tuple[str, ...]:
+    datasets = _as_tuple(raw, "document_datasets", "'defaults'")
+    for dataset in datasets:
+        if not DATASET_ID_PATTERN.match(dataset):
+            raise ConfigError(f"Invalid dataset id in 'defaults.document_datasets': {dataset!r}")
+    if len(set(datasets)) != len(datasets):
+        raise ConfigError("'defaults.document_datasets' has duplicated ids.")
+    return datasets
+
+
+def _parse_document_priority(raw: Any) -> tuple[str, ...]:
+    phrases = _as_tuple(raw, "document_priority", "'defaults'")
+    for phrase in phrases:
+        if not normalize_text(phrase).rstrip("*").strip():
+            raise ConfigError(f"Empty phrase in 'defaults.document_priority': {phrase!r}")
+    return phrases
+
+
 def parse_config(data: dict[str, Any]) -> PipelineConfig:
     """Build a :class:`PipelineConfig` from the parsed YAML mapping."""
     if not isinstance(data, dict):
@@ -98,6 +128,8 @@ def parse_config(data: dict[str, Any]) -> PipelineConfig:
     excluded = tuple(str(m) for m in defaults.get("excluded_modalities") or [])
     record_types = _parse_record_types(defaults.get("record_types"))
     synonyms = _parse_synonyms(data.get("synonyms"))
+    document_datasets = _parse_document_datasets(defaults.get("document_datasets"))
+    document_priority = _parse_document_priority(defaults.get("document_priority"))
 
     raw_searches = data.get("searches") or []
     if not raw_searches:
@@ -132,7 +164,19 @@ def parse_config(data: dict[str, Any]) -> PipelineConfig:
     duplicated = sorted({i for i in ids if ids.count(i) > 1})
     if duplicated:
         raise ConfigError(f"Duplicated search ids: {duplicated}")
-    return PipelineConfig(published_since, excluded, tuple(searches), record_types, synonyms)
+    names = [s.name for s in searches]
+    duplicated_names = sorted({n for n in names if names.count(n) > 1})
+    if duplicated_names:
+        raise ConfigError(f"Duplicated search names: {duplicated_names}")
+    return PipelineConfig(
+        published_since,
+        excluded,
+        tuple(searches),
+        record_types,
+        synonyms,
+        document_datasets,
+        document_priority,
+    )
 
 
 def load_config(path: Path) -> PipelineConfig:

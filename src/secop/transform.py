@@ -222,6 +222,8 @@ def clean_row(raw: Mapping[str, Any]) -> dict[str, Any]:
         "awarded_value": parse_number(raw.get("valor_total_adjudicacion")),
         "matched_searches": [],
         "url": extract_url(raw.get("urlproceso")),
+        "url_type": None,
+        "document_name": None,
         ROW_ID_KEY: row_id,
     }
 
@@ -240,10 +242,15 @@ class Deduplicator:
     Ties fall back to ``published_at`` and then to the numeric part of
     ``id_del_proceso``. Records without any identifier are dropped and counted.
     Built incrementally so pages can be processed as they arrive.
+
+    ``latest_urls`` keeps, for each process, the valid ``url`` of its most
+    recent row that has one, even if that row is not the one kept. It feeds
+    the ``other_phase`` link (SPEC section 5, table of links).
     """
 
     def __init__(self) -> None:
         self.records: dict[str, dict[str, Any]] = {}
+        self.latest_urls: dict[str, tuple[tuple[dt.datetime, dt.datetime, int], str]] = {}
         self.phase_names: set[str] = set()
         self.rows_seen = 0
         self.rows_without_id = 0
@@ -256,9 +263,19 @@ class Deduplicator:
         if key is None:
             self.rows_without_id += 1
             return
+        recency = _recency_key(record)
+        if record["url"]:
+            latest = self.latest_urls.get(key)
+            if latest is None or recency > latest[0]:
+                self.latest_urls[key] = (recency, record["url"])
         current = self.records.get(key)
-        if current is None or _recency_key(record) > _recency_key(current):
+        if current is None or recency > _recency_key(current):
             self.records[key] = record
+
+    def other_phase_url(self, process_id: str) -> str | None:
+        """Most recent valid ``url`` among all rows of ``process_id``."""
+        latest = self.latest_urls.get(process_id)
+        return latest[1] if latest else None
 
 
 def deduplicate(records: Iterable[dict[str, Any]]) -> Deduplicator:

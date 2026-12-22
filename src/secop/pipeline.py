@@ -1,7 +1,9 @@
-"""Orchestration: download → clean → deduplicate → status → searches → sets A and B → files.
+"""Orchestration: download → clean → deduplicate → status → searches → sets A and B
+→ fallback links → files.
 
 Order from SPEC section 5. Outputs are written only after every step succeeds,
-so a failed download keeps the previous files (SPEC section 10).
+so a failed download keeps the previous files (SPEC section 10). A failed
+support dataset (links) does not stop the run; it is recorded in status.json.
 """
 
 from __future__ import annotations
@@ -16,8 +18,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from secop import export
+from secop import export, links
 from secop.client import (
+    CONTRACTS_DATASET,
     DEFAULT_PAGE_SIZE,
     ROW_COUNT_TOLERANCE,
     SocrataClient,
@@ -110,6 +113,7 @@ class SelectionResult:
     records_without_published_at: int
     search_stats: dict[str, SearchStats] = field(default_factory=dict)
     output_counts: dict[str, Any] = field(default_factory=dict)
+    current_ids: set[str] = field(default_factory=set)
 
 
 @dataclass
@@ -182,10 +186,13 @@ def select_records(
 ) -> SelectionResult:
     """Compute status and searches on deduplicated records and build sets A ∪ B.
 
-    Searches run on the title after its phase suffix is removed.
+    Searches run on the title after its phase suffix is removed. Links of
+    steps 1 and 2 (``process`` and ``other_phase``) are set here on every
+    record; steps 3 and 4 come later, only for the output.
     """
     records = list(deduplicator.records.values())
     strip_phase_suffixes(records, deduplicator.phase_names)
+    links.apply_own_links(records, deduplicator.other_phase_url)
     search_stats = {s.id: SearchStats.for_search(s) for s in config.searches}
 
     status_counts_all: Counter[str] = Counter()
@@ -242,8 +249,6 @@ def select_records(
         "record_type_current": _count_record_types(current_records),
         "without_modality_output": sum(r["modality"] == NO_MODALITY for r in output_records),
         "without_modality_current": sum(r["modality"] == NO_MODALITY for r in current_records),
-        "without_url_output": sum(not r["url"] for r in output_records),
-        "current_without_url": sum(not r["url"] for r in current_records),
     }
     return SelectionResult(
         output_records=output_records,
@@ -257,12 +262,25 @@ def select_records(
         records_without_published_at=without_published,
         search_stats=search_stats,
         output_counts=output_counts,
+        current_ids=current_ids,
     )
 
 
 def _count_record_types(records: Iterable[dict[str, Any]]) -> dict[str, int]:
     counts = Counter(r["record_type"] for r in records)
     return {key: counts.get(key, 0) for key in RECORD_TYPES}
+
+
+def link_counts(selection: SelectionResult) -> dict[str, Any]:
+    """Counts by ``url_type``, in the output and among current processes (set A)."""
+    records = selection.output_records
+    current = [r for r in records if r["process_id"] in selection.current_ids]
+    return {
+        "url_type_output": links.count_url_types(records),
+        "url_type_current": links.count_url_types(current),
+        "without_url_output": sum(not r["url"] for r in records),
+        "current_without_url": sum(not r["url"] for r in current),
+    }
 
 
 def process_pages(pages: Iterable[list[dict[str, Any]]]) -> Deduplicator:
@@ -283,8 +301,10 @@ def run_build(
     page_size: int = DEFAULT_PAGE_SIZE,
     cache_dir: Path | None = None,
     dry_run: bool = False,
+    skip_link_lookups: bool = False,
+    link_batch_size: int = links.DEFAULT_BATCH_SIZE,
 ) -> BuildSummary:
-    """Run the whole pipeline and write the JSON, CSV, Excel and status files.
+    """Run the whole pipeline and write the JSON, CSV, Excel, config and status files.
 
     Parameters
     ----------
@@ -294,6 +314,8 @@ def run_build(
         ``config/columns.json``, for the CSV and Excel files.
     dry_run : bool
         Log the query and the files that would be written, without network or disk.
+    skip_link_lookups : bool
+        Do not query the contracts and documents datasets (comparison runs).
 
     Raises
     ------
@@ -303,6 +325,7 @@ def run_build(
         outputs untouched, because files are written only at the end.
     """
     started = time.perf_counter()
+    columns = columns.bind_searches([(s.id, s.name) for s in config.searches])
     where = build_where_clause(config.published_since, config.excluded_modalities, now_local)
     logger.info("SoQL filter: %s", where)
     if dry_run:
@@ -318,17 +341,30 @@ def run_build(
     )
 
     selection = select_records(deduplicator, config, now_local)
+    links_started = time.perf_counter()
+    link_result = links.apply_lookup_links(
+        selection.output_records,
+        client,
+        CONTRACTS_DATASET,
+        config.document_datasets,
+        config.document_priority,
+        batch_size=link_batch_size,
+        cache_dir=cache_dir,
+        skip=skip_link_lookups,
+    )
+    links_seconds = round(time.perf_counter() - links_started, 1)
+    for failed in link_result.failed:
+        logger.warning("Links: %s %s failed: %s", failed.step, failed.dataset, failed.error)
     generated_at = export.format_local_datetime(now_local)
     records = selection.output_records
     payload = export.encode_json(
         export.build_processes_payload(records, generated_at, client.last_modified)
     )
-    search_names = {s.id: s.name for s in config.searches}
-    csv_bytes = export.build_csv(records, columns, search_names)
+    config_bytes = export.encode_json(export.build_config_payload(config, columns, generated_at))
+    csv_bytes = export.build_csv(records, columns)
     xlsx_bytes = export.build_xlsx(
         records,
         columns,
-        search_names,
         export.WorkbookInfo(
             generated_at=now_local,
             source_last_modified=client.last_modified,
@@ -346,6 +382,10 @@ def run_build(
             "searches": [s.id for s in config.searches],
             "record_types": {k: list(v) for k, v in config.record_types.items()},
             "synonym_groups": len(config.synonyms),
+            "contracts_dataset": CONTRACTS_DATASET,
+            "document_datasets": list(config.document_datasets),
+            "document_priority": list(config.document_priority),
+            "skip_link_lookups": skip_link_lookups,
             "page_size": page_size,
             "row_count_tolerance": ROW_COUNT_TOLERANCE,
             "where": where,
@@ -361,6 +401,12 @@ def run_build(
         "deadline_status_all": selection.status_counts_all,
         "deadline_status_output": selection.status_counts_output,
         **selection.output_counts,
+        **link_counts(selection),
+        "link_lookups": [lookup.as_dict() for lookup in link_result.lookups],
+        "link_lookup_failures": [
+            {"step": f.step, "dataset": f.dataset, "error": f.error} for f in link_result.failed
+        ],
+        "link_lookup_seconds": links_seconds,
         "searches": {
             s.id: {"name": s.name, **selection.search_counts[s.id]} for s in config.searches
         },
@@ -370,6 +416,7 @@ def run_build(
         "processes_json_gzip_bytes": export.gzip_size(payload),
         "processes_csv_bytes": len(csv_bytes),
         "processes_xlsx_bytes": len(xlsx_bytes),
+        "config_json_bytes": len(config_bytes),
         "duration_seconds": round(time.perf_counter() - started, 1),
         "peak_memory_mb": peak_memory_mb(),
     }
@@ -379,6 +426,7 @@ def run_build(
             export.PROCESSES_FILE: payload,
             export.CSV_FILE: csv_bytes,
             export.XLSX_FILE: xlsx_bytes,
+            export.CONFIG_FILE: config_bytes,
         },
         status,
     )
