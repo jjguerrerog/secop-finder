@@ -27,9 +27,9 @@ jobs:
 
       - name: Pruebas (sin red)
         run: |
+          set -o pipefail
           mkdir -p run-output
           python -m pytest -v --junitxml=run-output/pytest.xml 2>&1 | tee run-output/pytest.log
-          exit "${PIPESTATUS[0]}"
 
       - name: Pipeline completo
         env:
