@@ -1,0 +1,67 @@
+name: Corrida completa del pipeline (manual)
+
+# Tarea 2: corre las pruebas y el pipeline completo, y guarda la salida como
+# artefacto de la ejecución. No publica en Pages ni tiene ejecuciones programadas.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear entorno secop con micromamba
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-file: environment.yml
+          cache-environment: true
+
+      - name: Pruebas (sin red)
+        run: |
+          mkdir -p run-output
+          python -m pytest -v --junitxml=run-output/pytest.xml 2>&1 | tee run-output/pytest.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Pipeline completo
+        env:
+          PYTHONPATH: src
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: |
+          set -o pipefail
+          /usr/bin/time -v python -m secop.cli build --output site/data 2>&1 | tee run-output/build.log
+
+      - name: Reporte
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m secop.cli report --input site/data --output run-output/report.md
+          cat run-output/report.md >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            echo "### Recursos medidos por /usr/bin/time"
+            echo
+            echo '```'
+            grep -E "Elapsed \(wall clock\)|Maximum resident set size" run-output/build.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -l site/data
+
+      - name: Guardar salida como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-output
+          path: |
+            site/data/
+            run-output/
+          if-no-files-found: warn
+          retention-days: 30
