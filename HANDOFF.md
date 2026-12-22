@@ -1,41 +1,64 @@
 # Handoff
 
-Actualizado: 2026-12-22 02:05 (hora de Colombia) · Tarea: 2, pipeline en Python · Estado: en curso
+Actualizado: 2026-12-22 02:00 (hora de Colombia) · Tarea: 2, pipeline en Python · Estado: por revisar
 
 ## Hecho
-- Tarea 1 aprobada (workflow `connection-test.yml`).
+
+Todo esto ya está en GitHub (rama `main`):
+
 - `a4d2bb8`: SPEC v0.2 y `docs/tasks/task-02.md`.
-- Sección 1 de la tarea (construir), en el commit que agrega este archivo:
-  - `environment.yml` y entorno `secop` creado en `D:\micromamba\envs\secop` (solo en el computador del dueño).
-  - `src/secop/`: `client.py`, `transform.py`, `matching.py`, `export.py` (solo JSON), `cli.py`, más `config.py`, `pipeline.py` y `report.py`.
-  - `config/searches.yml` con el ejemplo de SPEC §4.
-- Probado: `build --dry-run` arma el filtro SoQL. La descarga completa todavía no se ha corrido.
-- Sección 2 (pruebas), en el commit que trae este cambio: 75 pruebas pasan en local, sin red.
-  - `tests/fixtures/secop_rows.json`: 81 filas reales en 15 grupos, descargadas con `scripts/fetch_fixtures.py --now 2026-12-22T06:00:00`. Incluye todas las fases competitivas de `CMA-007-2026` y `CAR-CM-012-2026`.
-  - `tests/fixtures/matching_cases.json`: casos compartidos con JavaScript (tarea 5).
+- `1d2c96e`, sección 1: `environment.yml`, `config/searches.yml` y `src/secop/` (`client`, `transform`, `matching`, `export` solo JSON, `cli`, más `config`, `pipeline` y `report`).
+- `08370ff`, sección 2: 75 pruebas sin red. Filas reales en `tests/fixtures/secop_rows.json` y casos compartidos en `tests/fixtures/matching_cases.json`.
+- `d8b1ef4` y `bb57cd8`, sección 3: workflow manual `.github/workflows/pipeline-run.yml`.
+  - La primera ejecución falló por un error del propio script del workflow (`exit "${PIPESTATUS[0]}"`); se cambió por `set -o pipefail`.
+  - La segunda ejecución pasó.
+
+Solo en el computador del dueño: el entorno `secop` en `D:\micromamba\envs\secop`.
 
 ## En curso
-- Sección 3: workflow manual que corre pruebas y pipeline completo.
+
+Nada. Falta que el dueño revise el reporte final.
 
 ## Siguiente paso
-Crear `.github/workflows/pipeline-run.yml`, subirlo y ejecutarlo con `gh workflow run pipeline-run.yml --ref main`.
+
+Esperar la revisión del dueño. No empezar la tarea 3 hasta que la apruebe.
 
 ## Decisiones
+
 - Módulos extra (`config.py`, `pipeline.py`, `report.py`) para que `cli.py` quede delgado.
-- Fechas en la salida con `-05:00` agregado, sin cambiar la hora (SPEC §3.2.11). Colombia no tiene horario de verano.
-- Valores de relleno pasan a `null` en JSON.
-- `reference`: se quitan los sufijos finales entre paréntesis solo si su contenido es una fase vista en los datos. Hay sufijos anidados y repetidos.
-- Desempate de la deduplicación: `last_published_at`, luego `published_at`, luego número de `id_del_proceso`.
+- Fechas en la salida con `-05:00` agregado, sin cambiar la hora (SPEC §3.2.11).
+- Los valores de relleno pasan a `null`. "No Especificado" no se toca porque no está en la lista de SPEC §3.2.8.
+- `reference`: se quitan los sufijos finales entre paréntesis (anidados o repetidos) solo si su contenido es una fase vista en los datos.
+- Desempate de la deduplicación: `last_published_at`, luego `published_at`, luego el número de `id_del_proceso`.
 - `url` vacía si es la página de inicio de sesión o si el dominio no es `secop.gov.co`.
 - Palabra = `[0-9a-z]` tras normalizar, para que Python y JavaScript coincidan.
+- `unspsc_codes` sin el prefijo `V1.`.
 
 ## Problemas y hallazgos
-Ver el reporte final (pendiente). Anotados hasta ahora: `CMA-007-2026` lo usan 7 entidades (6 en modalidades competitivas); el título de Ubaté también trae el sufijo de fase; estado "Abierto" y relleno "No Especificado" no están en el SPEC; 82 filas con cierre futuro sin fecha de publicación; descripción truncada a 500 caracteres; no se encontró ningún vigente publicado antes de 2025 (SPEC §3.2.13).
+
+Diferencias entre el SPEC y los datos; no se resolvieron, esperan decisión del dueño:
+
+1. Los 1.412 `no_deadline` vigentes no tienen modalidad, fase ni enlace público. Todos se publicaron entre el 3 y el 14 de diciembre. Entran porque solo se excluyen dos modalidades.
+2. 130 de los 555 `open` no tienen fase ni enlace (`url` apunta a la página de inicio de sesión).
+3. Entran como "competitivas" modalidades dudosas: "Solicitud de información a los Proveedores" (1.663 en la salida), "Subasta de prueba" y "No Definido".
+4. Estado "Abierto" (321 en la salida) no está en el SPEC; se trata como `closed`. No hay ninguno con cierre futuro.
+5. El relleno "No Especificado" (en `tipo_de_contrato`) no está en la lista de SPEC §3.2.8.
+6. 1.095 títulos traen el sufijo de fase; el SPEC solo lo quita de `reference`.
+7. La fuente trunca los títulos a 200 caracteres y las descripciones a 500.
+8. SPEC §3.2.13 no se reproduce: ningún vigente se publicó antes de 2025 (el más antiguo es de 2025-01-30).
+9. `CMA-007-2026` lo usan 7 entidades (6 en modalidades competitivas); el del SPEC es `CO1.BDOS.11279010`.
+10. 82 filas con cierre futuro no tienen fecha de publicación; casi todas son borradores o cancelados.
+11. Los términos dan falsos positivos: "hidraulic*" atrapa pavimento hidráulico y ascensores; "gestion del riesgo" atrapa compras genéricas.
 
 ## Cómo verificar
-```
+
+```bash
 micromamba run -r D:\micromamba -n secop python -m pytest
 # Si Windows niega acceso a la carpeta temporal: añadir --basetemp <carpeta propia>
-set PYTHONPATH=src && micromamba run -r D:\micromamba -n secop python -m secop.cli build --output site/data
+set PYTHONPATH=src
+micromamba run -r D:\micromamba -n secop python -m secop.cli build --output site/data
+micromamba run -r D:\micromamba -n secop python -m secop.cli report --input site/data
+gh workflow run pipeline-run.yml --ref main
 ```
-Última ejecución en Actions: ninguna todavía para la tarea 2.
+
+Última ejecución (pasó, artefacto `pipeline-output`): https://github.com/jjguerrerog/secop-finder/actions/runs/50994190421
