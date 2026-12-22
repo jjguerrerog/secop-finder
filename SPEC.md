@@ -1,6 +1,6 @@
 # SPEC: Buscador de procesos del SECOP II
 
-Versión 0.3 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
+Versión 0.4 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
 
 ## 1. Objetivo
 
@@ -13,7 +13,7 @@ Una página web pública, sin servidor ni registro, para buscar procesos de cont
 **Fuera de alcance en esta versión**
 - Leer o automatizar el portal `community.secop.gov.co`. Tiene reCAPTCHA; no se evade ni se resuelve. Solo se enlaza.
 - Cuentas de usuario y sincronización de marcas entre equipos.
-- SECOP I, alertas, descarga de documentos y resumen con IA (ver sección 11).
+- SECOP I, alertas, copia o descarga masiva de documentos y resumen con IA (ver sección 11). Sí se enlazan los documentos.
 
 ## 2. Arquitectura
 
@@ -24,7 +24,7 @@ datos.gov.co (API Socrata)
 limpiar → deduplicar → calcular estado → aplicar búsquedas guardadas
       │
       ▼
-processes.json + processes.xlsx + processes.csv + status.json
+processes.json + processes.xlsx + processes.csv + config.json + status.json
       │  despliegue como artefacto de Pages
       ▼
 Página estática (filtros locales + consulta en vivo opcional)
@@ -36,21 +36,31 @@ Página estática (filtros locales + consulta en vivo opcional)
 ## 3. Fuente de datos
 
 Procesos: `https://www.datos.gov.co/resource/p6dx-8zbt.json`
-Archivos de 2026 (fase futura): `https://www.datos.gov.co/resource/dmgg-8hin.json`; se cruza `proceso` con `id_del_portafolio`.
+
+Conjuntos de apoyo, para los enlaces (sección 5). Se cruzan con `id_del_portafolio`:
+
+| Conjunto | Identificador | Campo de cruce |
+|---|---|---|
+| Contratos electrónicos | `jbjy-vk9h` | `proceso_de_compra` |
+| Archivos 2026 | `dmgg-8hin` | `proceso` |
+| Archivos 2025 | `h4m3-b4e2` | `proceso` |
+
+Hay un conjunto de archivos por año. Los identificadores van en la configuración, porque en 2027 habrá que agregar uno.
 
 Licencia declarada: CC BY-SA 4.0. La página y los archivos descargables deben citar la fuente (Agencia Nacional de Contratación Pública, Colombia Compra Eficiente) y la licencia.
 
 ### 3.1 Volumen medido
 
-Corrida completa del 2026-12-22 en GitHub Actions: 2 min 40 s y 1.006 MB de memoria.
+Corrida completa del 2026-12-22 con la versión 0.3, en GitHub Actions: 233 s y 1.010 MB de memoria.
 
 | Medida | Resultado |
 |---|---|
-| Filas de modalidades competitivas desde 2025-01-01 | 338.756 |
-| Procesos únicos | 268.296 |
-| Procesos en la salida | 11.222 |
-| De ellos: `open` / `no_deadline` / `closed` | 555 / 1.412 / 9.255 |
-| `processes.json` | 12,6 MB (2,15 MB comprimido) |
+| Filas de modalidades competitivas desde 2025-01-01 | 339.958 |
+| Procesos únicos | 269.306 |
+| Procesos en la salida | 10.821 |
+| De ellos: `open` / `no_deadline` / `closed` | 884 / 1.368 / 8.569 |
+| `processes.json` | 12,4 MB (2,06 MB comprimido) |
+| `processes.csv` / `processes.xlsx` | 8,7 MB / 2,4 MB |
 
 "Competitivas" = todas menos `Contratación régimen especial` y `Contratación directa`. Las variantes `(con ofertas)`, `No Definido`, `Subasta de prueba` y `Solicitud de información a los Proveedores` sí se incluyen y se identifican (sección 5).
 
@@ -72,8 +82,14 @@ Corrida completa del 2026-12-22 en GitHub Actions: 2 min 40 s y 1.006 MB de memo
 14. El sufijo de fase aparece en `referencia_del_proceso` y también en `nombre_del_procedimiento`.
 15. Existe el estado "Abierto". Ninguno tenía cierre futuro; se trata como `closed`.
 16. Una misma referencia la pueden usar varias entidades (`CMA-007-2026` la usan 7). Los procesos se identifican por `id_del_portafolio`, nunca por la referencia.
-17. Falla puntual de la fuente: entre el 3 de diciembre de 2026 a las 19:16 y el 4 a las 15:00, muchos registros quedaron con la modalidad "No Definido", sin fase ni enlace público. Puede haber procesos competitivos ahí. No se sabe si la fuente lo corregirá ni si se repetirá.
-18. Algunos procesos vigentes con modalidad real tampoco traen fase ni enlace público (130 de 555 en la corrida del 22 de diciembre).
+17. La fuente ha fallado por tandas, y en esas filas `urlproceso` apunta a la página de inicio de sesión:
+    - Del 3 de diciembre de 2026 a las 19:16 al 4 a las 15:00: también sin fase y con la modalidad "No Definido". Puede haber procesos competitivos ahí.
+    - Del 14 al 16 de diciembre de 2026: sin fase, pero con modalidad.
+    - No se sabe si la fuente lo corregirá ni si se repetirá. En la corrida del 22 de diciembre, 1.442 de los 2.252 vigentes o sin fecha de cierre no traían enlace.
+18. De esos 1.442: 8 tienen enlace en otra fase, 24 en el conjunto de contratos y 1.108 tienen archivos en los conjuntos de archivos. Solo unos 520 tienen un documento útil para decidir (aviso, invitación, pliego, estudios previos); los demás son facturas, pólizas o certificados.
+19. Los enlaces de archivos (`url_descarga_documento`) descargan de inmediato, sin captcha (probado por el dueño con un PDF).
+20. El conjunto de archivos va más atrás que el de procesos: el 22 de diciembre llegaba hasta archivos del 15.
+21. 318 títulos traen un sufijo de fase incompleto, por el corte a 200 caracteres. No se quita. 556 procesos traen la referencia como título; en ellos solo la descripción sirve para buscar.
 
 ## 4. Búsquedas guardadas (sin nada quemado en el código)
 
@@ -90,6 +106,19 @@ defaults:
       - Solicitud de información a los Proveedores
     undetermined:
       - Subasta de prueba
+  document_datasets: [dmgg-8hin, h4m3-b4e2]
+  document_priority:
+    - aviso de convocatoria
+    - aviso convocatoria
+    - pliego
+    - invitacion
+    - solicitud de cotizacion
+    - solicitud de informacion
+    - estudios previos
+    - estudio previo
+    - terminos de referencia
+    - anexo tecnico
+    - ficha tecnica
 
 synonyms:
   - ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"]
@@ -134,8 +163,15 @@ searches:
       - "dragado*"
       - "mitigacion del riesgo"
       - "movimiento en masa"
+      - "plan municipal de gestion del riesgo"
+      - "plan municipal para la gestion del riesgo"
+      - "planes municipales de gestion del riesgo"
+      - "estudio basico de gestion del riesgo"
+      - "estudios basicos de gestion del riesgo"
+      - "estudio detallado de gestion del riesgo"
+      - "estudios detallados de gestion del riesgo"
     ignore_phrases: []
-    exclude: ["seguros"]
+    exclude: ["seguros", "poda*", "ferreteria*"]
     unspsc_prefixes: []
 
   - id: water_supply
@@ -202,6 +238,22 @@ La página recalcula `open`/`closed` al abrirse, porque los datos pueden tener h
 | `undetermined` | Sin determinar | Modalidad en la lista `undetermined`, o sin modalidad |
 | `tender` | Convocatoria | Todas las demás |
 
+**Enlace (`url`) y su origen (`url_type`)**. Se usa el primero que exista:
+
+| Orden | `url_type` | De dónde sale | Se muestra como |
+|---|---|---|---|
+| 1 | `process` | `urlproceso.url` de la fila conservada | Disponible |
+| 2 | `other_phase` | `urlproceso.url` de otra fila del mismo proceso; la más reciente que tenga | Otra fase |
+| 3 | `contract` | `urlproceso.url` del conjunto de contratos, si lleva a `OpportunityDetail` | Disponible |
+| 4 | `document` | El archivo que primero cumpla `document_priority` | Documento |
+| 5 | `none` | Nada; `url` queda vacía | Sin enlace público |
+
+- Los pasos 3 y 4 solo se consultan para los procesos de la salida que siguen sin enlace, en lotes.
+- `document_priority` se compara con el nombre del archivo normalizado, con `_`, `-` y `.` como espacios. Gana la primera frase de la lista; en caso de empate, el archivo cargado más recientemente. Si ninguno cumple, no se enlaza un documento cualquiera.
+- Solo se aceptan direcciones de `secop.gov.co` que no sean la página de inicio de sesión.
+- Si un conjunto de apoyo falla, la corrida sigue sin ese paso, lo registra en `status.json` y avisa. No impide publicar.
+- La base se reconstruye cada noche: si la fuente se corrige, vuelve el enlace normal.
+
 **Columnas**
 
 | Campo | Origen |
@@ -220,22 +272,32 @@ La página recalcula `open`/`closed` al abrirse, porque los datos pueden tener h
 | `unspsc_codes` | códigos principal y adicionales |
 | `awarded_supplier`, `awarded_value` | `nombre_del_proveedor`, `valor_total_adjudicacion` |
 | `matched_searches` | calculado |
-| `url` | `urlproceso.url`; vacío si es la página de inicio de sesión |
+| `url`, `url_type` | ver la tabla de enlaces |
+| `document_name` | nombre del archivo, solo si `url_type` es `document` |
 
 - Los valores de relleno (3.2, punto 8) se convierten en vacío (`null`). **Excepción:** una modalidad vacía o de relleno se guarda como "Sin modalidad informada", para poder filtrarla.
 - Las fechas se guardan con `-05:00`, sin cambiar la hora.
 - El sufijo de fase se quita solo si su contenido es una fase vista en los datos.
-- `url` queda vacía si es la página de inicio de sesión o si el dominio no es `secop.gov.co`. La página y el Excel muestran entonces "Sin enlace público".
+
+**`config.json`:** el pipeline publica con los datos las búsquedas, los sinónimos, el contenido de `columns.json`, `document_datasets` y `document_priority`. La página los lee de ahí; no tiene copias escritas en el código.
 
 ## 6. Página
 
-En español, usable en celular. HTML, CSS y JavaScript sin framework ni paso de compilación.
+En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript sin framework ni paso de compilación.
 
-**Filtros:** búsqueda guardada, texto libre, vigencia, tipo de registro, departamento, modalidad, enlace (disponible o sin enlace público), rango de cuantía, rango de cierre y de publicación.
-**Texto libre:** usa las reglas y los sinónimos de la sección 4. Muestra qué palabras se agregaron y permite desactivarlas con "Incluir sinónimos", activo al abrir.
+**Filtros:** búsqueda guardada, texto libre, vigencia, tipo de registro, departamento, modalidad, enlace, rango de cuantía, rango de cierre y de publicación.
+
+**Texto libre:** busca en título, descripción, entidad y referencia, con la normalización de la sección 4.
+- Las palabras se separan por espacios y deben aparecer todas, en cualquier orden y campo. Cada una vale como prefijo: "acued" encuentra "acueducto".
+- Lo que va entre comillas se busca como frase exacta.
+- Aplica los sinónimos de la sección 4 a cada palabra o frase. Si el texto completo pertenece a un grupo, se trata como una frase, aunque no lleve comillas.
+- Muestra qué palabras se agregaron y permite desactivarlas con "Incluir sinónimos", activo al abrir.
+
 **Orden inicial:** vigentes, con el cierre más próximo primero.
 **Tipo de registro:** al abrir se ve todo; las solicitudes de información y los registros sin determinar llevan una etiqueta.
-**Sin enlace público:** el proceso muestra un aviso con la referencia y la entidad para buscarlo en el portal, y un botón para copiar la referencia.
+**Enlace:** cada proceso muestra su enlace y dice de qué tipo es: "Ver proceso", "Ver otra fase" o "Abrir documento", con el nombre del archivo.
+**Sin enlace público:** muestra un aviso con la referencia y la entidad para buscarlo en el portal, un botón para copiar la referencia y el botón al portal.
+**Documentos:** en cualquier proceso, "Ver documentos" consulta en vivo los conjuntos de archivos y lista nombre, tipo, tamaño, fecha de carga y enlace. Primero los que cumplen `document_priority`. Se consulta solo al hacer clic. Si no hay resultados, aclara que esos datos llegan con varios días de atraso; si la API falla, lo dice y lo demás sigue funcionando.
 **Siempre visible:** fecha de la última actualización, publicación más reciente incluida y número de resultados.
 
 **Mis búsquedas**
@@ -264,8 +326,9 @@ En español, usable en celular. HTML, CSS y JavaScript sin framework ni paso de 
 **Formato del Excel**
 - Hoja `Procesos`: encabezados en español, primera fila fija, autofiltro, fechas y valores con tipo real.
 - Las tres primeras columnas son para el usuario: `Marca` (lista desplegable: Me interesa, En revisión, Descartado, Presentado), `Prioridad` (Alta, Media, Baja) y `Notas`.
-- Los valores internos se muestran en español: vigencia (Vigente, Sin fecha de cierre, Cerrado), tipo de registro y nombre de cada búsqueda.
-- La columna `Enlace` dice "Disponible", con el hipervínculo al proceso, o "Sin enlace público". Así sirve para filtrar y para abrir.
+- Los valores internos se muestran en español: vigencia (Vigente, Sin fecha de cierre, Cerrado), tipo de registro y tipo de enlace.
+- Una columna por cada búsqueda guardada, con su `name` como encabezado: dice "Sí" si el proceso coincide y queda vacía si no. Reemplaza la columna que juntaba los nombres, porque al filtrarla se perdían los procesos de varias búsquedas.
+- La columna `Enlace` dice "Disponible", "Otra fase" o "Documento", con el hipervínculo, o "Sin enlace público". Así sirve para filtrar y para abrir.
 - La columna `Identificador` (`process_id`) siempre va, porque de ella depende "Actualizar mi Excel".
 - Hoja `Información` con fuente, licencia, fecha de actualización, filtros aplicados y la aclaración de que la vigencia corresponde a esa fecha.
 - Todo texto de la fuente se escribe como texto, nunca como fórmula.
@@ -292,8 +355,9 @@ src/secop/config.py        # lectura y validación de searches.yml
 src/secop/client.py        # consultas, paginación, reintentos
 src/secop/transform.py     # limpieza, deduplicación, estado calculado
 src/secop/matching.py      # reglas de la sección 4
+src/secop/links.py         # enlaces de respaldo de la sección 5
 src/secop/pipeline.py      # orden del proceso
-src/secop/export.py        # json, csv, xlsx
+src/secop/export.py        # json, csv, xlsx y config.json
 src/secop/report.py        # reporte y comparación entre corridas
 src/secop/cli.py           # python -m secop.cli build --output site/data
 site/index.html, app.js, matching.js, excel.js, styles.css
@@ -316,8 +380,8 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 1. **Prueba de conexión. Hecha el 2026-12-22:** GitHub Actions leyó una fila de la API (HTTP 200 en 0,55 s). Si más adelante se bloquea el acceso, el plan B es correr el pipeline en el computador del dueño y subir el resultado.
 2. **Pipeline en Python. Aprobada el 2026-12-22.** Corrida completa en GitHub Actions con `processes.json` y `status.json`.
-3. **Ajustes de la versión 0.3 y exportación** a CSV y Excel.
-4. **Página** con filtros y descarga.
+3. **Ajustes de la versión 0.3 y exportación** a CSV y Excel. **Aprobada el 2026-12-22.**
+4. **Ajustes de la versión 0.4 y página** con filtros, documentos y descarga.
 5. **Mis búsquedas, consulta en vivo y "Actualizar mi Excel".**
 6. **Automatización diaria** y publicación en Pages.
 
@@ -335,6 +399,11 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 - [ ] Ningún proceso cancelado, en borrador o con cierre pasado aparece como vigente.
 - [ ] Los procesos sin fecha de cierre se ven aparte y siguen en la base hasta cumplir 30 días de publicados.
 - [ ] Los procesos sin modalidad se pueden filtrar como "Sin modalidad informada", y los que no tienen enlace, como "Sin enlace público".
+- [ ] Un proceso sin enlace propio muestra otra fase, el contrato o un documento útil, si existe, y dice cuál es.
+- [ ] Si fallan los conjuntos de apoyo, la base se genera igual.
+- [ ] Al filtrar una búsqueda guardada en Excel aparecen todos sus procesos, también los que están en otra.
+- [ ] "Ver documentos" lista los archivos de un proceso y sus enlaces descargan.
+- [ ] La página se puede usar en un celular de 360 px de ancho.
 - [ ] Las solicitudes de información se distinguen de las convocatorias y se pueden ocultar.
 - [ ] Una persona sin cuenta descarga la base completa con un clic.
 - [ ] Un Excel con marcas, pasado por "Actualizar mi Excel", conserva el 100% de las marcas y notas.
@@ -344,7 +413,7 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 ## 11. Después de esta versión
 
-1. Documentos de cada proceso, con el conjunto de archivos. Falta comprobar que los enlaces descarguen sin captcha.
+1. Descargar juntos los documentos de un proceso, o buscar dentro de ellos.
 2. Aviso de procesos nuevos por búsqueda guardada.
 3. Análisis de mercado: entidades, adjudicatarios y valores.
 4. SECOP I.
@@ -352,8 +421,9 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 ## 12. Por verificar
 
-- Efecto de los términos y sinónimos nuevos de la sección 4: cuántos procesos entran y salen por cada búsqueda (tarea 3).
-- Tamaño de `processes.xlsx` y `processes.csv` (tarea 3).
-- Que el Excel abra bien en Google Sheets, con filtros y listas (tarea 3, lo prueba el dueño).
-- Si la fuente corrige los registros del 3 y 4 de diciembre (3.2, punto 17).
+- Efecto de los términos de la versión 0.4 en `flood_risk` (tarea 4).
+- Que el Excel de los resultados filtrados, hecho en el navegador, abra en Excel y en Google Sheets (tarea 4, lo prueba el dueño).
+- Velocidad de la página en un celular, con unos 12 MB de JSON (tarea 4).
+- Si la fuente corrige los registros de las dos tandas de diciembre (3.2, punto 17).
+- En 2027: agregar el nuevo conjunto de archivos a `document_datasets`. Documentar en el README.
 - GitHub desactiva las tareas programadas de repositorios públicos tras 60 días sin actividad. Documentar en el README cómo reactivarla.
