@@ -205,3 +205,30 @@ def test_quick_filters_keep_exact_semantics() -> None:
     searches = parse_config({"defaults": DEFAULTS, "searches": [raw]}).searches
     assert match_process(searches, "ab-cd", None) == []
     assert [m.labels for m in match_process(searches, "ab-cd ef", None)] == [["ab-"]]
+
+
+def _free_text_cases() -> dict[str, Any]:
+    import json
+
+    from conftest import FIXTURES_DIR
+
+    return json.loads((FIXTURES_DIR / "free_text_cases.json").read_text(encoding="utf-8"))
+
+
+def test_shared_free_text_cases() -> None:
+    """SPEC §6 free text; the same file runs in Node against site/matching.js."""
+    from secop.matching import match_free_text, parse_free_text
+
+    cases = _free_text_cases()
+    fields = {
+        p["id"]: [normalize_text(p[k]) for k in ("title", "description", "entity", "reference")]
+        for p in cases["processes"]
+    }
+    failures = []
+    for case in cases["cases"]:
+        tokens = parse_free_text(case["query"], cases["synonyms"], case.get("use_synonyms", True))
+        got = [pid for pid, f in fields.items() if match_free_text(tokens, f)]
+        added = {t.text: list(t.added) for t in tokens}
+        if got != case["expected"] or added != case["added"]:
+            failures.append((case["name"], got, added))
+    assert not failures

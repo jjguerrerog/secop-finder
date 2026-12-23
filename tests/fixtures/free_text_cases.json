@@ -1,0 +1,42 @@
+{
+  "description": "Casos del texto libre de la página (SPEC sección 6). Los usan las pruebas de Python (pytest) y las de JavaScript (Node). Trae sus propios procesos y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso da la consulta, si se incluyen sinónimos (por defecto sí), los procesos que deben aparecer y las palabras que agregan los sinónimos para cada palabra o frase.",
+  "synonyms": [
+    ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"],
+    ["ptap", "planta de tratamiento de agua potable"]
+  ],
+  "processes": [
+    {"id": "p1", "title": "Construcción del ACUEDUCTO veredal", "description": "Obras de captación", "entity": "Municipio de Ráquira", "reference": "MC-001-2026"},
+    {"id": "p2", "title": "Estudio de movimientos en masa", "description": "Zonificación de amenaza", "entity": "Corporación Autónoma Regional", "reference": "CAR-CM-012-2026"},
+    {"id": "p3", "title": "Atención de deslizamientos en la vía", "description": "", "entity": "Gobernación", "reference": "SA-77-2026"},
+    {"id": "p4", "title": "Optimización de la PTAP municipal", "description": "Incluye redes de distribución", "entity": "Empresas Públicas", "reference": "LP-003-2026"},
+    {"id": "p5", "title": "Mantenimiento de la planta de tratamiento de agua potable", "description": "", "entity": "Municipio de Chía", "reference": "MC-010-2026"},
+    {"id": "p6", "title": "Suministro de papelería", "description": "Para la oficina de acueducto", "entity": "Alcaldía de Tunja", "reference": "MC-099-2026"},
+    {"id": "p7", "title": "Interventoría", "description": "Remoción en masa en el sector norte", "entity": "Municipio de Ráquira", "reference": "CMA-007-2026"},
+    {"id": "p8", "title": "Diagnóstico del subacueducto", "description": "", "entity": "Municipio X", "reference": "MC-200-2026"}
+  ],
+  "cases": [
+    {"name": "a word is a prefix, case and accents ignored", "query": "acued", "expected": ["p1", "p6"], "added": {"acued": []}},
+    {"name": "prefix must start a word", "query": "acueducto", "expected": ["p1", "p6"], "added": {"acueducto": []}},
+    {"name": "all words, any order and field", "query": "raquira acueducto", "expected": ["p1"], "added": {"raquira": [], "acueducto": []}},
+    {"name": "words may be in different fields", "query": "papeleria tunja", "expected": ["p6"], "added": {"papeleria": [], "tunja": []}},
+    {"name": "reference is searched", "query": "cma-007", "expected": ["p7"], "added": {"cma-007": []}},
+    {"name": "entity is searched, accents ignored", "query": "RÁQUIRA", "expected": ["p1", "p7"], "added": {"raquira": []}},
+    {"name": "quoted text is an exact phrase", "query": "\"planta de tratamiento\"", "expected": ["p5"], "added": {"planta de tratamiento": []}},
+    {"name": "quoted phrase needs whole words", "query": "\"planta de trata\"", "expected": [], "added": {"planta de trata": []}},
+    {"name": "quoted phrase plus a loose word", "query": "\"agua potable\" chia", "expected": ["p5"], "added": {"agua potable": [], "chia": []}},
+    {"name": "a word in a synonym group brings the group", "query": "deslizamientos", "expected": ["p2", "p3", "p7"], "added": {"deslizamientos": ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"]}},
+    {"name": "the whole text in a group is a phrase even without quotes", "query": "movimientos en masa", "expected": ["p2", "p3", "p7"], "added": {"movimientos en masa": ["movimiento en masa", "remocion en masa", "deslizamiento*"]}},
+    {"name": "same text with synonyms off", "query": "movimientos en masa", "use_synonyms": false, "expected": ["p2"], "added": {"movimientos": [], "en": [], "masa": []}},
+    {"name": "the other direction: phrase finds the word", "query": "remocion en masa", "expected": ["p2", "p3", "p7"], "added": {"remocion en masa": ["movimiento en masa", "movimientos en masa", "deslizamiento*"]}},
+    {"name": "an acronym brings its phrase", "query": "ptap", "expected": ["p4", "p5"], "added": {"ptap": ["planta de tratamiento de agua potable"]}},
+    {"name": "synonyms off: only the acronym", "query": "ptap", "use_synonyms": false, "expected": ["p4"], "added": {"ptap": []}},
+    {"name": "synonyms apply to each word of a longer text", "query": "ptap chia", "expected": ["p5"], "added": {"ptap": ["planta de tratamiento de agua potable"], "chia": []}},
+    {"name": "a partial word does not belong to a group", "query": "desliz", "expected": ["p3"], "added": {"desliz": []}},
+    {"name": "quoted text in a group brings the group", "query": "\"movimiento en masa\"", "expected": ["p2", "p3", "p7"], "added": {"movimiento en masa": ["movimientos en masa", "remocion en masa", "deslizamiento*"]}},
+    {"name": "empty text matches everything", "query": "   ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"], "added": {}},
+    {"name": "signs alone are ignored", "query": "- ; \"\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"], "added": {}},
+    {"name": "no match", "query": "hidrologia", "expected": [], "added": {"hidrologia": []}},
+    {"name": "repeated words count once", "query": "acueducto ACUEDUCTO", "expected": ["p1", "p6"], "added": {"acueducto": []}},
+    {"name": "typographic quotes work as quotes", "query": "“agua potable”", "expected": ["p5"], "added": {"agua potable": []}}
+  ]
+}

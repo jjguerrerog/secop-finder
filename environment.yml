@@ -10,3 +10,5 @@ dependencies:
   # Solo para las pruebas: abre los .xlsx generados.
   - openpyxl=3.1.5
   - pytest=9.2
+  # Pruebas de JavaScript (site/*.js) y comparación del Excel del navegador.
+  - nodejs=22

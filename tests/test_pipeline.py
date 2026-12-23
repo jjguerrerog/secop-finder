@@ -282,13 +282,15 @@ def _real_config_words() -> set[str]:
 
 
 def test_no_thematic_terms_or_modalities_in_source_code(config) -> None:
-    """SPEC §10: no search terms in src/ (site/*.js is checked from task 4 on).
-    Task 3: no modality names in src/ either."""
+    """SPEC §10: no search terms, synonyms, modality names or document
+    phrases in src/ nor in site/*.js (task 4, B1)."""
     stems = _real_config_words() | {
         normalize_text(t).rstrip("*") for s in config.searches for t in s.include + s.exclude
     }
     offenders = []
-    for path in (REPO_ROOT / "src").rglob("*.py"):
+    paths = list((REPO_ROOT / "src").rglob("*.py")) + list((REPO_ROOT / "site").glob("*.js"))
+    assert any(p.name == "app.js" for p in paths)
+    for path in paths:
         text = normalize_text(path.read_text(encoding="utf-8"))
         for stem in stems:
             if re.search(rf"(?<![0-9a-z]){re.escape(stem)}", text):

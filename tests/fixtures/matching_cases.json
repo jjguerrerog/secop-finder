@@ -1,5 +1,5 @@
 {
-  "description": "Casos de coincidencia de SPEC sección 4. Los usan las pruebas de Python y, desde la tarea 5, las de JavaScript. Este archivo trae sus propias búsquedas y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso se evalúa con las búsquedas de su campo 'searches' o, si no lo tiene, con 'default_searches'. Un sinónimo se informa como 'palabra (sinónimo de término)'.",
+  "description": "Casos de coincidencia de SPEC sección 4. Los usan las pruebas de Python (pytest) y las de JavaScript (Node). Este archivo trae sus propias búsquedas y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso se evalúa con las búsquedas de su campo 'searches' o, si no lo tiene, con 'default_searches'. Un sinónimo se informa como 'palabra (sinónimo de término)'.",
   "normalization": [
     {"input": "HIDROLOGÍA", "expected": "hidrologia"},
     {"input": "Hidrología", "expected": "hidrologia"},
@@ -111,7 +111,9 @@
       "ignore_phrases": ["movimiento en masa"],
       "exclude": [],
       "unspsc_prefixes": []
-    }
+    },
+    {"id": "punctuation_start", "name": "Término que empieza con un signo", "include": ["-ab"], "ignore_phrases": ["xy"], "exclude": [], "unspsc_prefixes": []},
+    {"id": "punctuation_end", "name": "Término que termina con un signo", "include": ["cd-"], "ignore_phrases": ["xy"], "exclude": [], "unspsc_prefixes": []}
   ],
   "cases": [
     {"name": "prefix and accents", "title": "Estudio hidrológico de la cuenca alta", "description": "", "unspsc_codes": [],
@@ -183,6 +185,12 @@
     {"name": "synonyms: exclude itself still works", "searches": ["exclude_scope"],
      "title": "Obras por avenida torrencial", "description": "", "unspsc_codes": [], "expected": {}},
     {"name": "synonyms: do not widen ignore_phrases", "searches": ["ignore_scope"],
-     "title": "Estudio de remoción en masa", "description": "", "unspsc_codes": [], "expected": {"ignore_scope": ["remocion*"]}}
+     "title": "Estudio de remoción en masa", "description": "", "unspsc_codes": [], "expected": {"ignore_scope": ["remocion*"]}},
+    {"name": "ignore: the mask becomes the word boundary before a term that starts with a sign", "searches": ["punctuation_start"],
+     "title": "xy-ab", "description": "", "unspsc_codes": [], "expected": {"punctuation_start": ["-ab"]}},
+    {"name": "ignore: the mask becomes the word boundary after a term that ends with a sign", "searches": ["punctuation_end"],
+     "title": "cd-xy", "description": "", "unspsc_codes": [], "expected": {"punctuation_end": ["cd-"]}},
+    {"name": "a term that starts with a sign needs a boundary before it", "searches": ["punctuation_start", "punctuation_end"],
+     "title": "zz-ab cd-zz", "description": "", "unspsc_codes": [], "expected": {}}
   ]
 }

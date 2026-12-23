@@ -255,8 +255,9 @@ class Search:
     _ignore_patterns: tuple[tuple[str, re.Pattern[str], re.Pattern[str]], ...] = field(
         init=False, repr=False, compare=False
     )
-    # True if masking could create a hit (a term ending in a non-word
-    # character); otherwise a text without hits needs no masking.
+    # True if masking could create a hit (a term starting or ending with a
+    # non-word character, where the mask itself becomes the word boundary);
+    # otherwise a text without hits needs no masking.
     _mask_can_add: bool = field(init=False, repr=False, compare=False)
     # Quick filters: one scan tells whether any term / exclude can match.
     _any_term: re.Pattern[str] | None = field(init=False, repr=False, compare=False)
@@ -293,7 +294,10 @@ class Search:
         object.__setattr__(
             self,
             "_mask_can_add",
-            any(not re.match(f"[{WORD_CHARACTERS}]", split_term(t.term)[0][-1]) for t in ordered),
+            any(
+                not re.match(f"[{WORD_CHARACTERS}]", body[0]) or not re.match(f"[{WORD_CHARACTERS}]", body[-1])
+                for body in (split_term(t.term)[0] for t in ordered)
+            ),
         )
         object.__setattr__(
             self,
@@ -476,3 +480,90 @@ def match_process(
         if result is not None:
             matches.append(result)
     return matches
+
+
+# --- Free text (SPEC section 6) ---------------------------------------------
+# Mirror of splitFreeText / parseFreeText / matchFreeText in site/matching.js.
+# Both are checked against tests/fixtures/free_text_cases.json.
+
+FREE_TEXT_QUOTES = re.compile("[\"“”«»]")
+
+
+@dataclass(frozen=True)
+class FreeTextToken:
+    """One word (word prefix) or phrase (whole words) of a free-text query."""
+
+    text: str
+    is_phrase: bool
+    alternatives: tuple[tuple[str, re.Pattern[str]], ...]
+    added: tuple[str, ...]
+
+
+def _has_word_character(text: str) -> bool:
+    return re.search(f"[{WORD_CHARACTERS}]", text) is not None
+
+
+def split_free_text(text: str | None, groups: Sequence[Sequence[str]] = ()) -> list[tuple[str, str, bool]]:
+    """Words and phrases of a free-text query as ``(text, term, is_phrase)``.
+
+    Quoted text is an exact phrase; each loose word is a word prefix. If the
+    whole text, without quotes, belongs to a synonym group, it is one phrase.
+    """
+    raw = text or ""
+    tokens: list[tuple[str, str, bool]] = []
+
+    def add(piece: str, is_phrase: bool) -> None:
+        normalized = normalize_text(piece).rstrip(PREFIX_WILDCARD).strip()
+        if not normalized or not _has_word_character(normalized):
+            return
+        explicit_prefix = re.search(r"\*\s*$", piece) is not None
+        term = normalized if is_phrase and not explicit_prefix else normalized + PREFIX_WILDCARD
+        if all(t[1] != term for t in tokens):
+            tokens.append((normalized, term, is_phrase))
+
+    if not FREE_TEXT_QUOTES.search(raw):
+        whole = normalize_text(raw).rstrip(PREFIX_WILDCARD).strip()
+        if " " in whole and _has_word_character(whole) and any(term_in_group(whole, g) for g in groups):
+            add(whole, True)
+            return tokens
+    for index, part in enumerate(FREE_TEXT_QUOTES.split(raw)):
+        if index % 2 == 1:
+            add(part, True)
+        else:
+            for word in part.split():
+                add(word, False)
+    return tokens
+
+
+def parse_free_text(
+    text: str | None, groups: Sequence[Sequence[str]] = (), use_synonyms: bool = True
+) -> list[FreeTextToken]:
+    """Free-text query with the synonyms of each word or phrase."""
+    groups = groups if use_synonyms else ()
+    result = []
+    for token_text, term, is_phrase in split_free_text(text, groups):
+        own_body = split_term(term)[0]
+        alternatives = [(term, compile_term(term))]
+        added: list[str] = []
+        seen = {split_term(term)}
+        for group in groups:
+            if not term_in_group(term, group):
+                continue
+            for member in group:
+                key = split_term(member)
+                if key in seen:
+                    continue
+                seen.add(key)
+                alternatives.append((member, compile_term(member)))
+                if key[0] != own_body:
+                    added.append(member)
+        result.append(FreeTextToken(token_text, is_phrase, tuple(alternatives), tuple(added)))
+    return result
+
+
+def match_free_text(tokens: Sequence[FreeTextToken], normalized_fields: Sequence[str]) -> bool:
+    """Every word or phrase appears in some field (fields already normalized)."""
+    return all(
+        any(pattern.search(field) for _, pattern in token.alternatives for field in normalized_fields)
+        for token in tokens
+    )

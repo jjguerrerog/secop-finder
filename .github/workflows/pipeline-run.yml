@@ -1,6 +1,6 @@
 name: Corrida completa del pipeline (manual)
 
-# Tarea 4: corre las pruebas y el pipeline completo con la configuración nueva,
+# Tarea 4: corre las pruebas de Python y JavaScript y el pipeline completo con la configuración nueva,
 # genera processes.json, processes.csv, processes.xlsx, config.json y
 # status.json, y compara contra config/baselines/searches-v0.3.yml sobre la
 # misma descarga y el mismo --now. La corrida de comparación no consulta los
@@ -32,11 +32,13 @@ jobs:
           environment-file: environment.yml
           cache-environment: true
 
-      - name: Pruebas (sin red)
+      - name: Pruebas de Python y JavaScript (sin red)
         run: |
           set -o pipefail
           mkdir -p run-output
+          node --version
           python -m pytest -v --junitxml=run-output/pytest.xml 2>&1 | tee run-output/pytest.log
+          node --test --test-reporter=spec "tests/js/*.test.mjs" 2>&1 | tee run-output/node-tests.log
 
       - name: Fijar la hora de la corrida y la carpeta de caché
         run: |
