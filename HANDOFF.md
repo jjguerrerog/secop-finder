@@ -1,43 +1,45 @@
 # Handoff
 
-Actualizado: 2026-12-22, 23:25 (hora de Colombia) · Tarea: 5, ajustes de la versión 0.5 y publicación · Estado: en curso
+Actualizado: 2026-12-23, 09:35 (hora de Colombia) · Tarea: 5, ajustes de la versión 0.5 y publicación · Estado: por revisar
 
 ## Hecho
 
 - El usuario aprobó la tarea 4 el 2026-12-22.
-- Pages verificado: activo, fuente "GitHub Actions" (`build_type: workflow`), <https://jjguerrerog.github.io/secop-finder/>. El entorno `github-pages` solo deja publicar desde `main`.
+- Página pública: <https://jjguerrerog.github.io/secop-finder/>, publicada desde `7b20dfc`, con datos del 2026-12-22 a las 23:39 (10.712 procesos).
 - En GitHub (rama `main`):
-  - `d9888da`: SPEC v0.5, `docs/tasks/task-05.md` y `start_page.bat`.
-  - `504df33`: parte A (términos v0.5 y copia `config/baselines/searches-v0.4.yml`, cuantía 0 vacía, "Excluir palabras", página reorganizada, `browser_check.py` nuevo).
-  - Último commit: arreglo del conteo en celular y este HANDOFF.
-- Corrida de prueba con la parte A (no publica): pasó. 173 pruebas de Python, 13 de Node; 3:24 min; 1.055 MB. <https://github.com/jjguerrerog/secop-finder/actions/runs/51243280245>
-  - `flood_risk` 585 → 571 (salen 14, ninguno entra); `hydrology` y `water_supply` sin cambios.
-  - Cuantía 0: ninguna; 1.636 vacías en `base_price`.
-- Prueba en Edge local con los datos de esa corrida, a 360×740 y 1280×720: los 37 filtros (10 de exclusión) dan lo mismo que Python; primer título a 520 px (celular) y 491 px (computador).
-- Solo en el computador: `site/data/` con los cinco archivos de esa corrida (está en `.gitignore`).
-- Solo en el computador, sin commit: `refresh.yml`, `src/secop/publish_check.py` con sus pruebas (28, pasan) y README nuevo (parte B).
+  - `504df33` y `382a3c0`: parte A.
+  - `aaa7976`: parte B (`refresh.yml`, `publish_check.py`, README; sin `connection-test.yml`).
+  - `7b20dfc`: los datos no se cortan a los 30 s en conexiones lentas.
+  - Último commit: reporte `docs/reports/task-05.md`, tres capturas, `docs/tasks/task-05-close.md` y este archivo.
+- Una falla provocada no reemplazó lo publicado (ejecución 51250075445). La rama `prueba-falla-publicacion` se eliminó en GitHub y en el computador.
+- Solo en el computador: `site/data/` con los cinco archivos de las 23:39 (en `.gitignore`) y siete capturas `task-05-local-*` sin subir.
 
 ## En curso
 
-Parte B: commit de lo anterior, borrar `connection-test.yml`, ejecutar `refresh.yml`.
+Nada.
 
 ## Siguiente paso
 
-`gh workflow run refresh.yml --ref main`, luego comprobar la página pública con `scripts/browser_check.py --url ... --network`.
+El usuario revisa la tarea 5 y prueba lo pendiente: filtros, "Ver documentos" y descargas en la página pública, un celular real y la actualización programada. No empezar la tarea 6 sin su aprobación.
+
+```bat
+gh run list --workflow refresh.yml --event schedule --limit 3
+```
 
 ## Decisiones
 
-- La exclusión usa la misma división del texto libre, sin sinónimos. Sin comillas, "movimientos en masa" se divide en palabras (incluida "en"); con comillas es una frase.
+- La exclusión usa la misma división del texto libre, sin sinónimos. Con comillas es una frase.
 - El conteo "ocultó N" cuenta los procesos que cumplían los demás filtros.
-- Cuantía en la página: un valor no numérico o menor o igual a 0 se muestra "No informada".
-- La nota de las columnas del usuario en `Información` ahora dice que llegan vacías en cada archivo nuevo.
-- Las comprobaciones de publicación van en `src/secop/publish_check.py` (módulo nuevo, no estaba en SPEC §8).
+- Los datos tienen hasta 5 minutos para cargar, con aviso a los 8 s; "Ver documentos" conserva 30 s.
+- Las comprobaciones de publicación van en `src/secop/publish_check.py` (no estaba en SPEC §8).
 
 ## Problemas y hallazgos
 
-- Texto libre y exclusión iguales ("acueducto") dejan 23 procesos: la palabra solo está en su entidad o referencia, y la exclusión no mira esos campos (SPEC §6).
+- La actualización programada del 2026-12-23 (09:17 UTC) no aparecía a las 14:29 UTC. No está comprobada.
+- `browser_check.py` contra la página pública no terminó: se agotaron los 30 s al abrirla a 360 px. Falta medir la transferencia y la red de celular simulada.
 - En celular, "Ver documentos" del primer resultado queda a 859 px (abajo de la pantalla); el título sí se ve.
-- Sigue lo de la tarea 4: el portal responde 403 al navegador automático al abrir un archivo.
+- Texto y exclusión iguales ("acueducto") dejan 23 procesos (SPEC §6).
+- El dueño tiene conexión lenta y datos limitados: preguntar antes de abrir navegadores o descargar.
 
 ## Cómo verificar
 
@@ -46,7 +48,6 @@ micromamba run -r D:\micromamba -n secop python -m pytest --basetemp <carpeta pr
 micromamba run -r D:\micromamba -n secop node --test "tests/js/*.test.mjs"
 set PYTHONPATH=src
 micromamba run -r D:\micromamba -n secop python scripts/browser_check.py --output %TEMP%\resultados-navegador.json
-gh workflow run pipeline-run.yml --ref main
 ```
 
-Última ejecución (pasó, artefacto `pipeline-output`): <https://github.com/jjguerrerog/secop-finder/actions/runs/51243280245>
+Última publicación: <https://github.com/jjguerrerog/secop-finder/actions/runs/51248900592>
