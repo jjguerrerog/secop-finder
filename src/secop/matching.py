@@ -567,3 +567,31 @@ def match_free_text(tokens: Sequence[FreeTextToken], normalized_fields: Sequence
         any(pattern.search(field) for _, pattern in token.alternatives for field in normalized_fields)
         for token in tokens
     )
+
+
+# --- Excluded words (SPEC section 6) ----------------------------------------
+# Mirror of parseExcludeText / matchExclude in site/matching.js.
+
+
+@dataclass(frozen=True)
+class ExcludeToken:
+    """One excluded word (word prefix) or quoted phrase (whole words)."""
+
+    text: str
+    is_phrase: bool
+    pattern: re.Pattern[str]
+
+
+def parse_exclude_text(text: str | None) -> list[ExcludeToken]:
+    """Words and phrases to exclude. Same splitting as the free text, but
+    without synonyms: only what the user wrote is excluded."""
+    return [
+        ExcludeToken(token_text, is_phrase, compile_term(term))
+        for token_text, term, is_phrase in split_free_text(text, ())
+    ]
+
+
+def match_exclude(tokens: Sequence[ExcludeToken], normalized_texts: Sequence[str]) -> bool:
+    """True if any word or phrase appears in ``normalized_texts`` (title and
+    description only, already normalized): the process is hidden."""
+    return any(token.pattern.search(text) for token in tokens for text in normalized_texts)

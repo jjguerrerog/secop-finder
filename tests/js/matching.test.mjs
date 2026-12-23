@@ -107,6 +107,34 @@ test("shared free text cases (same as pytest)", () => {
   assert.deepEqual(failures, []);
 });
 
+test("shared exclude cases (same as pytest)", () => {
+  const data = fixture("free_text_cases.json");
+  assert.ok(data.exclude_cases.length >= 10);
+  const failures = [];
+  for (const c of data.exclude_cases) {
+    const query = M.parseFreeText(c.query || "", data.synonyms, c.use_synonyms !== false);
+    const excluded = M.parseExcludeText(c.exclude);
+    const got = data.processes
+      .filter((p) => {
+        const fields = ["title", "description", "entity", "reference"].map((k) => M.normalizeText(p[k]));
+        return M.matchFreeText(query, fields) && !M.matchExclude(excluded, fields.slice(0, 2));
+      })
+      .map((p) => p.id);
+    try {
+      assert.deepEqual(got, c.expected);
+    } catch {
+      failures.push({ name: c.name, got });
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test("exclude variants give the same tokens", () => {
+  const variants = ["construccion", "construcción", "CONSTRUCCIÓN", "construcción"];
+  const keys = new Set(variants.map((v) => JSON.stringify(M.parseExcludeText(v).tokens.map((t) => [t.text, t.pattern.source]))));
+  assert.equal(keys.size, 1);
+});
+
 test("file names and document priority follow links.py", () => {
   assert.equal(M.normalizeFileName("02_Estudios-Previos.FINAL.pdf"), "02 estudios previos final pdf");
   assert.equal(M.normalizeFileName("INVITACIÓN_PÚBLICA"), "invitacion publica");

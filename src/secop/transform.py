@@ -88,6 +88,13 @@ def parse_number(value: Any) -> int | float | None:
     return int(number) if number.is_integer() else number
 
 
+def parse_amount(value: Any) -> int | float | None:
+    """Parse a money amount. SPEC section 5: 0 means the source did not report
+    it, so it becomes ``None`` (empty cell; no amount on the page)."""
+    number = parse_number(value)
+    return None if number == 0 else number
+
+
 def parse_unspsc_codes(principal: Any, additional: Any) -> list[str]:
     """Main code first, then additional ones; ``V1.`` removed, no duplicates."""
     codes: list[str] = []
@@ -210,7 +217,7 @@ def clean_row(raw: Mapping[str, Any]) -> dict[str, Any]:
         "contract_type": clean_text(raw.get("tipo_de_contrato")),
         "phase": clean_text(raw.get("fase")),
         "status": clean_text(raw.get("estado_del_procedimiento")),
-        "base_price": parse_number(raw.get("precio_base")),
+        "base_price": parse_amount(raw.get("precio_base")),
         "published_at": parse_source_datetime(raw.get("fecha_de_publicacion_del")),
         "last_published_at": parse_source_datetime(raw.get("fecha_de_ultima_publicaci")),
         "deadline_at": parse_source_datetime(raw.get("fecha_de_recepcion_de")),
@@ -219,7 +226,7 @@ def clean_row(raw: Mapping[str, Any]) -> dict[str, Any]:
             raw.get("codigo_principal_de_categoria"), raw.get("categorias_adicionales")
         ),
         "awarded_supplier": clean_text(raw.get("nombre_del_proveedor")),
-        "awarded_value": parse_number(raw.get("valor_total_adjudicacion")),
+        "awarded_value": parse_amount(raw.get("valor_total_adjudicacion")),
         "matched_searches": [],
         "url": extract_url(raw.get("urlproceso")),
         "url_type": None,

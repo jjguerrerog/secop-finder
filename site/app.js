@@ -32,6 +32,15 @@
   const DESCRIPTION_PREVIEW = 180;
   const HOUR_MS = 3600 * 1000;
   const DAY_MS = 24 * HOUR_MS;
+  const STALE_AFTER_MS = 48 * HOUR_MS;
+  const NARROW_QUERY = "(max-width: 759px)";
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  // Ícono de documento (hoja con esquina doblada y renglones), 24×24.
+  const DOCUMENT_ICON_PATHS = [
+    "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z",
+    "M14 3v5h5",
+    "M9 13h6M9 17h6",
+  ];
 
   const state = {
     config: null,
@@ -44,6 +53,8 @@
     shown: 0,
     filters: null,
     query: null,
+    excludeQuery: null,
+    excludedCount: 0,
     loadedAt: null,
     priorityPatterns: [],
   };
@@ -55,6 +66,10 @@
   });
   const dateFormat = new Intl.DateTimeFormat("es-CO", {
     timeZone: TIME_ZONE, day: "numeric", month: "short", year: "numeric",
+  });
+  // en-CA da AAAA-MM-DD; con la zona de Colombia, para el nombre del Excel.
+  const isoDateFormat = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
   });
   const moneyFormat = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
   const integerFormat = new Intl.NumberFormat("es-CO");
@@ -116,11 +131,17 @@
     return labels[value] === undefined ? value : labels[value];
   }
 
-  async function fetchJson(url) {
+  /**
+   * `revalidate`: el navegador siempre pregunta al servidor si hay una versión
+   * nueva (cache "no-cache"); si no la hay, recibe 304 y usa su copia.
+   */
+  async function fetchJson(url, revalidate) {
     const controller = new AbortController();
     const timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
     try {
-      const response = await fetch(url, { signal: controller.signal, headers: { Accept: "application/json" } });
+      const options = { signal: controller.signal, headers: { Accept: "application/json" } };
+      if (revalidate) options.cache = "no-cache";
+      const response = await fetch(url, options);
       if (!response.ok) throw new Error("HTTP " + response.status);
       return await response.json();
     } catch (error) {
@@ -158,9 +179,9 @@
   async function load() {
     try {
       const results = await Promise.all([
-        fetchJson(DATA_FILES.config),
-        fetchJson(DATA_FILES.status),
-        fetchJson(DATA_FILES.processes),
+        fetchJson(DATA_FILES.config, true),
+        fetchJson(DATA_FILES.status, true),
+        fetchJson(DATA_FILES.processes, true),
       ]);
       state.config = results[0];
       state.status = results[1];
@@ -174,7 +195,8 @@
       buildControls();
       byId("loading").hidden = true;
       byId("filters-section").hidden = false;
-      byId("tools-section").hidden = false;
+      byId("download-toggle").hidden = false;
+      byId("portal-box").hidden = false;
       applyFilters();
       document.documentElement.dataset.ready = "true";
       if (window.performance && performance.mark) performance.mark("secop-ready");
@@ -279,6 +301,7 @@
       "Datos del " + formatDateTime(state.payload.generated_at) +
       " · publicación más reciente incluida: " + formatDateTime(state.status.latest_published_at) +
       " (hora de Colombia)";
+    renderStaleWarning();
     const failures = state.status.link_lookup_failures || [];
     if (failures.length) {
       const warning = byId("link-warning");
@@ -302,8 +325,66 @@
       applyFilters();
       byId("q").focus();
     });
+    byId("exclude-clear").addEventListener("click", function () {
+      byId("exclude").value = "";
+      applyFilters();
+      byId("exclude-note").hidden = true;
+      byId("q").focus();
+    });
     byId("show-more").addEventListener("click", function () { renderMore(true); });
     byId("download-filtered").addEventListener("click", downloadFiltered);
+    setupFiltersToggle();
+    setupDownloadMenu();
+  }
+
+  /** Aviso si la última actualización tiene más de 48 horas (SPEC sección 6). */
+  function renderStaleWarning() {
+    const generated = instant(state.payload.generated_at);
+    const box = byId("stale-warning");
+    if (!generated || state.loadedAt - generated.getTime() <= STALE_AFTER_MS) {
+      box.hidden = true;
+      return;
+    }
+    const days = Math.floor((state.loadedAt - generated.getTime()) / DAY_MS);
+    box.hidden = false;
+    box.textContent = "Atención: los datos tienen " + plural(days, "día", "días") +
+      ". La última actualización fue el " + formatDateTime(state.payload.generated_at) +
+      " (hora de Colombia), así que la actualización diaria puede estar fallando. La vigencia sí se recalcula con la hora actual; confirme en el portal.";
+  }
+
+  /** En celular, los filtros (salvo el texto libre) van plegados en "Filtros". */
+  function setupFiltersToggle() {
+    const toggle = byId("filters-toggle");
+    const form = byId("filters");
+    toggle.addEventListener("click", function () {
+      const open = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(open));
+      form.classList.toggle("filters-open", open);
+      if (open) byId("exclude").focus();
+    });
+  }
+
+  /** Botón "Descargar" junto al número de resultados, que abre las opciones. */
+  function setupDownloadMenu() {
+    const toggle = byId("download-toggle");
+    const panel = byId("download-panel");
+    const menu = byId("download-menu");
+    const setOpen = function (open) {
+      toggle.setAttribute("aria-expanded", String(open));
+      panel.hidden = !open;
+    };
+    toggle.addEventListener("click", function () {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !panel.hidden) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener("click", function (event) {
+      if (!panel.hidden && !menu.contains(event.target)) setOpen(false);
+    });
   }
 
   // --- Filtros --------------------------------------------------------------
@@ -322,6 +403,7 @@
   function readFilters() {
     return {
       text: byId("q").value,
+      exclude: byId("exclude").value,
       useSynonyms: byId("use-synonyms").checked,
       savedSearch: byId("saved-search").value,
       deadlineStatus: checkedValues("deadline_status"),
@@ -363,18 +445,49 @@
     return true;
   }
 
+  /**
+   * Aplica los filtros. La exclusión va al final: cuenta los procesos que
+   * cumplían todo lo demás y que ella ocultó (SPEC sección 6).
+   */
   function applyFilters() {
     const f = readFilters();
     const query = M.parseFreeText(f.text, state.config.synonyms, f.useSynonyms);
-    const fields = query.tokens.length ? normalizedFields() : null;
+    const excludeQuery = M.parseExcludeText(f.exclude);
+    const fields = query.tokens.length || excludeQuery.tokens.length ? normalizedFields() : null;
     state.filters = f;
     state.query = query;
-    state.filtered = state.processes.filter(function (p) { return matchesFilters(p, f, query, fields); });
+    state.excludeQuery = excludeQuery;
+    const filtered = [];
+    let excluded = 0;
+    for (const p of state.processes) {
+      if (!matchesFilters(p, f, query, fields)) continue;
+      if (excludeQuery.tokens.length && M.matchExclude(excludeQuery, fields.get(p).slice(0, 2))) {
+        excluded++;
+        continue;
+      }
+      filtered.push(p);
+    }
+    state.filtered = filtered;
+    state.excludedCount = excluded;
     state.shown = 0;
     byId("result-list").textContent = "";
     renderSynonymsNote(query, f.useSynonyms);
-    renderMoreFiltersCount(f);
+    renderExcludeNote(excludeQuery, excluded);
+    renderActiveCounts(f, excludeQuery);
     renderMore(false);
+  }
+
+  function renderExcludeNote(excludeQuery, excluded) {
+    const note = byId("exclude-note");
+    if (!excludeQuery.tokens.length) {
+      note.hidden = true;
+      return;
+    }
+    note.hidden = false;
+    const words = excludeQuery.tokens.map(function (t) { return "«" + t.text + "»"; }).join(", ");
+    byId("exclude-note-text").textContent = excluded
+      ? "La exclusión de " + words + " ocultó " + plural(excluded, "proceso", "procesos") + "."
+      : "La exclusión de " + words + " no ocultó ningún proceso.";
   }
 
   function renderSynonymsNote(query, useSynonyms) {
@@ -386,20 +499,30 @@
     else note.textContent = parts.length ? parts.join(" · ") : "";
   }
 
-  function renderMoreFiltersCount(f) {
-    let active = 0;
-    if (f.recordType.length !== Object.keys(state.config.columns.labels.record_type).length) active++;
-    if (f.department) active++;
-    if (f.modality) active++;
-    if (f.linkType) active++;
-    if (f.priceMin !== null || f.priceMax !== null) active++;
-    if (f.deadlineFrom || f.deadlineTo) active++;
-    if (f.publishedFrom || f.publishedTo) active++;
-    byId("more-active").textContent = active ? "(" + active + " activo" + (active === 1 ? "" : "s") + ")" : "";
+  function activeText(count) {
+    return count ? "(" + count + " activo" + (count === 1 ? "" : "s") + ")" : "";
+  }
+
+  /** Cuenta los filtros activos de "Más filtros" y de todo el panel "Filtros". */
+  function renderActiveCounts(f, excludeQuery) {
+    let more = 0;
+    if (f.recordType.length !== Object.keys(state.config.columns.labels.record_type).length) more++;
+    if (f.department) more++;
+    if (f.modality) more++;
+    if (f.linkType) more++;
+    if (f.priceMin !== null || f.priceMax !== null) more++;
+    if (f.deadlineFrom || f.deadlineTo) more++;
+    if (f.publishedFrom || f.publishedTo) more++;
+    let panel = more;
+    if (excludeQuery.tokens.length) panel++;
+    if (f.savedSearch) panel++;
+    if (f.deadlineStatus.length !== Object.keys(STATUS_ORDER).length) panel++;
+    byId("more-active").textContent = activeText(more);
+    byId("filters-active").textContent = activeText(panel);
   }
 
   /** Texto de los filtros aplicados, para la hoja "Información"; null si no hay ninguno. */
-  function describeFilters(f, query) {
+  function describeFilters(f, query, excludeQuery, excludedCount) {
     const labels = state.config.columns.labels;
     const parts = [];
     if (f.savedSearch) parts.push("Búsqueda guardada: " + state.searchNames.get(f.savedSearch));
@@ -409,6 +532,10 @@
       if (!f.useSynonyms) text += " (sin sinónimos)";
       else if (added.length) text += " (con sinónimos: " + added.join(", ") + ")";
       parts.push(text);
+    }
+    if (excludeQuery.tokens.length) {
+      parts.push("Excluir palabras: «" + f.exclude.trim() + "», en título y descripción, sin sinónimos (ocultó " +
+        plural(excludedCount, "proceso", "procesos") + ")");
     }
     if (f.deadlineStatus.length !== Object.keys(STATUS_ORDER).length) {
       parts.push("Vigencia: " + (f.deadlineStatus.map(function (s) { return labels.deadline_status[s]; }).join(", ") || "ninguna"));
@@ -448,9 +575,9 @@
     }
     state.shown = end;
     const total = state.filtered.length;
-    byId("result-count").textContent = total
-      ? plural(total, "proceso", "procesos") + (total > end ? " · se muestran " + integerFormat.format(end) : "")
-      : "Ningún proceso";
+    const count = byId("result-count");
+    count.textContent = total ? plural(total, "proceso", "procesos") : "Ningún proceso";
+    if (total > end) count.appendChild(h("span", { className: "shown-count", text: " · se muestran " + integerFormat.format(end) }));
     byId("empty-results").hidden = total > 0;
     const more = byId("show-more");
     more.hidden = end >= total;
@@ -497,30 +624,34 @@
       fact("Entidad", p.entity),
       fact("Lugar", place),
       fact("Modalidad", p.modality),
-      fact("Cuantía", typeof p.base_price === "number" ? moneyFormat.format(p.base_price) : "Sin dato"),
+      fact("Cuantía", typeof p.base_price === "number" && p.base_price > 0 ? moneyFormat.format(p.base_price) : "No informada"),
       fact("Cierre", deadlineFact(p, now)),
     ]);
 
+    const documents = renderDocuments(p);
     const article = h("article", { className: "result", "aria-labelledby": titleId, tabindex: "-1" }, [
-      badges, title, preview, facts, renderLink(p), renderDetails(p), renderDocuments(p),
+      badges, title, preview, facts, renderLink(p, documents.button), documents.panel, renderDetails(p),
     ]);
     return h("li", {}, [article]);
   }
 
-  function renderLink(p) {
+  /** Enlace principal y "Ver documentos", en la misma fila (SPEC sección 6). */
+  function renderLink(p, documentsButton) {
     const url = X.safeSecopUrl(p.url);
     const actions = state.config.columns.link_actions || {};
     if (url && p.url_type !== "none") {
       const text = actions[p.url_type] || actions.process;
-      const box = h("p", { className: "link-row" }, [
-        h("a", { className: "button button-primary", href: url, target: "_blank", rel: "noopener noreferrer", text: text }),
+      const row = h("div", { className: "link-row action-row" }, [
+        h("a", { className: "button button-primary action-button", href: url, target: "_blank", rel: "noopener noreferrer", text: text }),
+        documentsButton,
       ]);
+      let note = null;
       if (p.url_type === "document" && p.document_name) {
-        box.appendChild(h("span", { className: "link-note", text: "Archivo: " + p.document_name }));
+        note = h("p", { className: "link-note", text: "Archivo: " + p.document_name });
       } else if (p.url_type === "other_phase") {
-        box.appendChild(h("span", { className: "link-note", text: "El enlace propio no está disponible; este lleva a otra fase del mismo proceso." }));
+        note = h("p", { className: "link-note", text: "El enlace propio no está disponible; este lleva a otra fase del mismo proceso." });
       }
-      return box;
+      return h("div", { className: "actions" }, [row, note]);
     }
     const copyButton = h("button", { type: "button", className: "button button-secondary", text: "Copiar referencia" });
     const copyStatus = h("span", { className: "help", "aria-live": "polite" });
@@ -538,11 +669,12 @@
         h("span", { className: "reference", text: p.reference || p.process_id }),
         " de " + (p.entity || "la entidad") + " en el portal.",
       ]),
-      h("p", { className: "link-row" }, [
+      h("div", { className: "link-row action-row" }, [
+        documentsButton,
         copyButton,
         h("a", { className: "button button-secondary", href: PORTAL_SEARCH_URL, target: "_blank", rel: "noopener noreferrer", text: "Ir al portal" }),
-        copyStatus,
       ]),
+      copyStatus,
     ]);
   }
 
@@ -569,9 +701,30 @@
 
   // --- Ver documentos -------------------------------------------------------
 
+  function documentIcon() {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "20");
+    svg.setAttribute("height", "20");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("class", "icon");
+    for (const d of DOCUMENT_ICON_PATHS) {
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", d);
+      svg.appendChild(path);
+    }
+    return svg;
+  }
+
+  /** Botón "Ver documentos" y su panel; el botón va en la fila del enlace principal. */
   function renderDocuments(p) {
-    const button = h("button", { type: "button", className: "button button-secondary", "aria-expanded": "false", text: "Ver documentos" });
-    const panel = h("div", { className: "documents", hidden: true });
+    const text = h("span", { text: "Ver documentos" });
+    const panelId = "docs-" + p.process_id.replace(/[^A-Za-z0-9_-]/g, "_");
+    const button = h("button", {
+      type: "button", className: "button button-docs action-button", "aria-expanded": "false", "aria-controls": panelId,
+    }, [documentIcon(), text]);
+    const panel = h("div", { className: "documents", id: panelId, hidden: true });
     const status = h("p", { className: "help", "aria-live": "polite" });
     panel.appendChild(status);
     let loaded = false;
@@ -579,13 +732,13 @@
       const open = button.getAttribute("aria-expanded") === "true";
       button.setAttribute("aria-expanded", String(!open));
       panel.hidden = open;
-      button.textContent = open ? "Ver documentos" : "Ocultar documentos";
+      text.textContent = open ? "Ver documentos" : "Ocultar documentos";
       if (!open && !loaded) {
         loaded = true;
         loadDocuments(p, panel, status);
       }
     });
-    return h("div", { className: "documents-box" }, [button, panel]);
+    return { button: button, panel: panel };
   }
 
   async function loadDocuments(p, panel, status) {
@@ -683,13 +836,13 @@
           generatedAt: state.payload.generated_at,
           sourceLastModified: state.payload.source && state.payload.source.source_last_modified,
           latestPublishedAt: state.status.latest_published_at,
-          filters: describeFilters(state.filters, state.query),
+          filters: describeFilters(state.filters, state.query, state.excludeQuery, state.excludedCount),
         },
       });
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);
-      const link = h("a", { href: url, download: "secop-resultados-" + new Date(state.loadedAt).toISOString().slice(0, 10) + ".xlsx" });
+      const link = h("a", { href: url, download: "secop-resultados-" + colombiaDate(new Date()) + ".xlsx" });
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -702,10 +855,17 @@
     }
   }
 
+  /** AAAA-MM-DD en hora de Colombia (no UTC: de noche sería el día siguiente). */
+  function colombiaDate(date) {
+    return isoDateFormat.format(date);
+  }
+
   // Solo para pruebas en el navegador: estado de solo lectura.
   window.SecopApp = {
     get loadedAt() { return state.loadedAt; },
     get resultCount() { return state.filtered.length; },
+    get excludedCount() { return state.excludedCount; },
+    colombiaDate: colombiaDate,
   };
 
   load();

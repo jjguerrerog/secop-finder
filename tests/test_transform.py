@@ -23,6 +23,7 @@ from secop.transform import (
     deduplicate,
     extract_url,
     is_current,
+    parse_amount,
     parse_number,
     parse_source_datetime,
     parse_unspsc_codes,
@@ -110,6 +111,21 @@ def test_numbers() -> None:
     assert parse_number("150000000") == 150000000
     assert parse_number("1234.5") == 1234.5
     assert parse_number("No Definido") is None
+    assert parse_number("0") == 0
+
+
+@pytest.mark.parametrize("value", ["0", "0.0", " 0 ", None, "No Definido"])
+def test_zero_or_missing_amount_is_empty(value) -> None:
+    """SPEC section 5: 0 in base_price or awarded_value means "not reported"."""
+    assert parse_amount(value) is None
+
+
+def test_zero_amounts_are_stored_empty() -> None:
+    record = clean_row({"id_del_portafolio": "CO1.BDOS.1", "precio_base": "0", "valor_total_adjudicacion": "0"})
+    assert record["base_price"] is None
+    assert record["awarded_value"] is None
+    record = clean_row({"id_del_portafolio": "CO1.BDOS.2", "precio_base": "1500", "valor_total_adjudicacion": "1200.5"})
+    assert (record["base_price"], record["awarded_value"]) == (1500, 1200.5)
 
 
 def test_unspsc_codes_without_prefix_and_duplicates() -> None:

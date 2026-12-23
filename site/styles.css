@@ -122,19 +122,32 @@ a {
 .page-header {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 16px 0 12px;
+  padding: 10px 0 8px;
+}
+
+.page-header .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
 }
 
 .page-header h1 {
   margin: 0;
-  font-size: 1.4rem;
-  line-height: 1.25;
+  font-size: 1.15rem;
+  line-height: 1.3;
 }
 
 .lede {
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 760px) {
+  .page-header h1 {
+    font-size: 1.3rem;
+  }
 }
 
 .summary-bar {
@@ -146,11 +159,10 @@ a {
 }
 
 .summary-inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
   padding-top: 6px;
   padding-bottom: 6px;
 }
@@ -160,15 +172,72 @@ a {
   font-weight: 700;
 }
 
+.shown-count {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.filters-toggle[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+
+.summary-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .data-dates {
+  grid-column: 1 / -1;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
   color: var(--muted);
 }
 
+@media (min-width: 760px) {
+  .summary-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .data-dates {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
 main {
-  padding-top: 16px;
+  padding-top: 12px;
   padding-bottom: 32px;
+}
+
+/* Menú "Descargar" */
+
+.download-menu {
+  position: relative;
+}
+
+.download-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 6;
+  width: min(360px, calc(100vw - 32px));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  padding: 12px 14px;
+}
+
+.download-panel[hidden] {
+  display: none;
+}
+
+.download-panel .download-links + .download-label {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 /* Avisos */
@@ -226,33 +295,89 @@ main {
 
 /* Formulario */
 
-.filters,
-.tools {
+.filters {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px;
-  margin-bottom: 16px;
+  padding: 12px;
+  margin-bottom: 12px;
 }
 
-.filters[hidden],
-.tools[hidden] {
+.filters[hidden] {
   display: none;
 }
 
-.primary-filters {
+/*
+ * Celular: a la vista el texto libre y el botón "Filtros"; lo demás va
+ * plegado en #filter-panel. Computador: todo a la vista, sin el botón, y
+ * "Excluir palabras" junto al texto libre.
+ */
+.text-filters {
   display: grid;
-  gap: 16px;
-  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.filters-toggle {
+  width: 100%;
+  gap: 6px;
+}
+
+.filter-panel {
+  display: none;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.filters-open .filter-panel {
+  display: grid;
+}
+
+.panel-grid {
+  display: grid;
+  gap: 12px;
 }
 
 @media (min-width: 760px) {
-  .primary-filters {
-    grid-template-columns: 2fr 1fr;
+  .filters {
+    padding: 14px 16px;
   }
-  .primary-filters .field-text {
+  #filters {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px 20px;
+  }
+  .text-filters,
+  .filter-panel,
+  .filters-open .filter-panel {
+    display: contents;
+  }
+  .filters .filters-toggle {
+    display: none;
+  }
+  .field-text {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .field-exclude {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .panel-grid {
     grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px 20px;
+    align-items: start;
+  }
+  .more-filters {
+    grid-column: 1;
+  }
+  .form-actions {
+    grid-column: 2;
+    justify-self: end;
+    align-self: start;
   }
 }
 
@@ -292,6 +417,10 @@ select {
 
 input[type="search"] {
   font-size: 1.05rem;
+}
+
+#q {
+  border-color: var(--accent);
 }
 
 .help {
@@ -337,9 +466,7 @@ input[type="search"] {
 }
 
 .more-filters {
-  margin-top: 12px;
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
+  margin: 0;
 }
 
 .more-filters > summary {
@@ -402,8 +529,12 @@ input[type="search"] {
   color: var(--muted);
 }
 
+.range-help {
+  grid-column: 1 / -1;
+}
+
 .form-actions {
-  margin-top: 12px;
+  margin: 0;
 }
 
 /* Botones */
@@ -448,18 +579,49 @@ input[type="search"] {
   cursor: progress;
 }
 
-/* Descargas */
-
-.tools h2 {
-  font-size: 1.05rem;
-  margin: 0 0 8px;
+.button[hidden] {
+  display: none;
 }
 
-.download-groups {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+.button-compact {
+  min-height: 40px;
+  padding: 6px 12px;
 }
+
+/*
+ * Acciones de cada resultado: el enlace principal y "Ver documentos" con el
+ * mismo tamaño de letra, alto y ancho mínimo. "Ver documentos" es una acción
+ * principal: borde y texto con el color de acento, e ícono de documento.
+ */
+.action-button {
+  min-width: 12.5rem;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-width: 2px;
+  font-size: 1rem;
+  gap: 8px;
+}
+
+.button-docs {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface);
+}
+
+.button-docs[aria-expanded="true"] {
+  background: var(--accent-soft);
+}
+
+.icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Menú de descargas */
 
 .download-label {
   margin: 0 0 6px;
@@ -474,9 +636,37 @@ input[type="search"] {
 }
 
 .portal-box {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.portal-box[hidden] {
+  display: none;
+}
+
+.portal-box .notice {
+  margin: 10px 0 0;
+}
+
+/* Nota de la exclusión */
+
+.exclude-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.exclude-note[hidden] {
+  display: none;
 }
 
 /* Resultados */
@@ -612,7 +802,18 @@ input[type="search"] {
   margin: 0 0 8px;
 }
 
+@media (max-width: 559px) {
+  .action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .action-row > .button {
+    width: 100%;
+  }
+}
+
 .link-note {
+  margin: 0 0 8px;
   color: var(--muted);
   font-size: 0.9rem;
 }
@@ -655,7 +856,7 @@ input[type="search"] {
 }
 
 .documents {
-  margin-top: 8px;
+  margin: 0 0 8px;
 }
 
 .document-list {

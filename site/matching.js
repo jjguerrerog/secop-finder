@@ -354,6 +354,28 @@
     });
   }
 
+  // --- Excluir palabras (SPEC sección 6) -------------------------------------
+
+  /**
+   * Palabras y frases por excluir: se dividen igual que el texto libre, pero
+   * sin sinónimos, para ocultar solo lo que el usuario escribió.
+   * Devuelve {tokens: [{text, isPhrase, pattern}]}.
+   */
+  function parseExcludeText(text) {
+    return {
+      tokens: splitFreeText(text, []).map(function (token) {
+        return { text: token.text, isPhrase: token.isPhrase, pattern: compileTerm(token.term) };
+      }),
+    };
+  }
+
+  /** true si aparece alguna palabra o frase; `texts`: título y descripción normalizados. */
+  function matchExclude(query, texts) {
+    return query.tokens.some(function (token) {
+      return texts.some(function (text) { return token.pattern.test(text); });
+    });
+  }
+
   // --- Nombres de archivo (SPEC sección 5, document_priority) ---------------
 
   /** Nombre normalizado, con "_", "-" y "." como espacios. */
@@ -395,5 +417,7 @@
     splitFreeText: splitFreeText,
     parseFreeText: parseFreeText,
     matchFreeText: matchFreeText,
+    parseExcludeText: parseExcludeText,
+    matchExclude: matchExclude,
   };
 });

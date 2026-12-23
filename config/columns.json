@@ -65,6 +65,6 @@
     "validity_note_label": "Aclaración",
     "validity_note": "La vigencia corresponde a la fecha de actualización. Un proceso «Vigente» puede haber cerrado después. Confirme siempre en el portal del SECOP II.",
     "user_columns_note_label": "Columnas Marca, Prioridad y Notas",
-    "user_columns_note": "Son para uso personal. «Actualizar mi Excel», en la página, las conserva al cargar los datos nuevos."
+    "user_columns_note": "Son para uso personal. Al descargar un archivo nuevo, estas columnas llegan vacías."
   }
 }

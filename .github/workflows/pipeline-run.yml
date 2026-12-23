@@ -1,12 +1,12 @@
 name: Corrida completa del pipeline (manual)
 
-# Tarea 4: corre las pruebas de Python y JavaScript y el pipeline completo con la configuración nueva,
-# genera processes.json, processes.csv, processes.xlsx, config.json y
-# status.json, y compara contra config/baselines/searches-v0.3.yml sobre la
-# misma descarga y el mismo --now. La corrida de comparación no consulta los
-# conjuntos de apoyo (enlaces): solo cambia la configuración de búsquedas.
-# Guarda todo como artefacto. No publica en Pages ni tiene ejecuciones
-# programadas.
+# Corrida de prueba, que no publica (la publicación diaria es refresh.yml).
+# Corre las pruebas de Python y JavaScript y el pipeline completo con la
+# configuración actual, genera processes.json, processes.csv, processes.xlsx,
+# config.json y status.json, y compara contra config/baselines/searches-v0.4.yml
+# sobre la misma descarga y el mismo --now. La corrida de comparación no
+# consulta los conjuntos de apoyo (enlaces): solo cambia la configuración de
+# búsquedas. Guarda todo como artefacto. No tiene ejecuciones programadas.
 
 on:
   workflow_dispatch:
@@ -55,22 +55,22 @@ jobs:
           /usr/bin/time -v python -m secop.cli build --output site/data \
             --now "$NOW" --cache-dir "$CACHE_DIR" 2>&1 | tee run-output/build.log
 
-      - name: Pipeline con la configuración v0.3 (misma descarga, mismo --now)
+      - name: Pipeline con la configuración v0.4 (misma descarga, mismo --now)
         run: |
           set -o pipefail
-          python -m secop.cli --config config/baselines/searches-v0.3.yml build \
-            --output run-output/baseline-v0.3 --now "$NOW" --cache-dir "$CACHE_DIR" \
+          python -m secop.cli --config config/baselines/searches-v0.4.yml build \
+            --output run-output/baseline-v0.4 --now "$NOW" --cache-dir "$CACHE_DIR" \
             --skip-link-lookups 2>&1 | tee run-output/build-baseline.log
           if grep -q "Page at offset" run-output/build-baseline.log; then
-            echo "::error::La corrida v0.3 descargó páginas nuevas; no usó la misma descarga."
+            echo "::error::La corrida v0.4 descargó páginas nuevas; no usó la misma descarga."
             exit 1
           fi
 
       - name: Reporte y comparación
         run: |
           python -m secop.cli report --input site/data \
-            --compare run-output/baseline-v0.3 \
-            --compare-config config/baselines/searches-v0.3.yml \
+            --compare run-output/baseline-v0.4 \
+            --compare-config config/baselines/searches-v0.4.yml \
             --output run-output/report.md
           cat run-output/report.md >> "$GITHUB_STEP_SUMMARY"
           {
@@ -81,7 +81,7 @@ jobs:
             grep -E "Elapsed \(wall clock\)|Maximum resident set size" run-output/build.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          ls -l site/data run-output/baseline-v0.3
+          ls -l site/data run-output/baseline-v0.4
 
       - name: Guardar salida como artefacto
         if: always()

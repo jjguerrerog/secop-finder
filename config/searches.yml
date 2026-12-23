@@ -12,7 +12,7 @@ defaults:
   document_priority:
     - aviso de convocatoria
     - aviso convocatoria
-    - pliego
+    - pliego*
     - invitacion
     - solicitud de cotizacion
     - solicitud de informacion
@@ -66,13 +66,16 @@ searches:
       - "mitigacion del riesgo"
       - "movimiento en masa"
       - "plan municipal de gestion del riesgo"
-      - "plan municipal para la gestion del riesgo"
       - "planes municipales de gestion del riesgo"
       - "estudio basico de gestion del riesgo"
       - "estudios basicos de gestion del riesgo"
       - "estudio detallado de gestion del riesgo"
       - "estudios detallados de gestion del riesgo"
-    ignore_phrases: []
+    ignore_phrases:
+      - "marco del plan municipal de gestion del riesgo"
+      - "desarrollo del plan municipal de gestion del riesgo"
+      - "ejecucion del plan municipal de gestion del riesgo"
+      - "cumplimiento del plan municipal de gestion del riesgo"
     exclude: ["seguros", "poda*", "ferreteria*"]
     unspsc_prefixes: []
 

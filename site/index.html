@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://www.datos.gov.co; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Buscador de procesos del SECOP II</title>
-  <meta name="description" content="Buscar, filtrar y descargar en Excel procesos de contratación del SECOP II publicados en datos.gov.co.">
+  <meta name="description" content="Buscar, filtrar y descargar en Excel procesos de contratación del SECOP II publicados en datos.gov.co. Página no oficial.">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -17,13 +17,30 @@
   <header class="page-header">
     <div class="wrap">
       <h1>Buscador de procesos del SECOP II</h1>
-      <p class="lede">Procesos de contratación pública de Colombia, con datos abiertos de datos.gov.co. Página no oficial.</p>
+      <p class="lede">Datos abiertos de datos.gov.co. Página no oficial.</p>
     </div>
   </header>
 
   <div class="summary-bar" id="summary-bar">
     <div class="wrap summary-inner">
       <p id="result-count" class="result-count" aria-live="polite">Cargando…</p>
+      <div class="summary-actions">
+        <div class="download-menu" id="download-menu">
+          <button type="button" class="button button-compact" id="download-toggle" aria-expanded="false" aria-controls="download-panel" hidden>Descargar</button>
+          <div class="download-panel" id="download-panel" role="region" aria-labelledby="download-toggle" hidden>
+            <p class="download-label">Base completa, generada cada noche</p>
+            <p class="download-links">
+              <a class="button" href="data/processes.xlsx" download>Excel (.xlsx)</a>
+              <a class="button" href="data/processes.csv" download>CSV</a>
+            </p>
+            <p class="download-label">Resultados filtrados, con los filtros aplicados</p>
+            <p class="download-links">
+              <button type="button" class="button" id="download-filtered">Excel de los resultados</button>
+            </p>
+            <p class="help" id="download-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
       <p id="data-dates" class="data-dates"></p>
     </div>
   </div>
@@ -34,11 +51,12 @@
       <span id="loading-text">Cargando los datos. La primera vez puede tardar unos segundos.</span>
     </div>
     <div id="load-error" class="notice notice-error" role="alert" hidden></div>
+    <p class="notice notice-warning" id="stale-warning" role="status" hidden></p>
 
     <section class="filters" aria-labelledby="filters-title" id="filters-section" hidden>
       <h2 id="filters-title" class="visually-hidden">Filtros</h2>
       <form id="filters" role="search" novalidate>
-        <div class="primary-filters">
+        <div class="text-filters">
           <div class="field field-text">
             <label for="q">Buscar en título, descripción, entidad y referencia</label>
             <input type="search" id="q" name="q" autocomplete="off" spellcheck="false" aria-describedby="q-help synonyms-note">
@@ -48,103 +66,95 @@
               <p id="synonyms-note" class="help synonyms-note" aria-live="polite"></p>
             </div>
           </div>
-
-          <div class="field">
-            <label for="saved-search">Búsqueda guardada</label>
-            <select id="saved-search" name="saved_search">
-              <option value="">Todas</option>
-            </select>
-          </div>
-
-          <fieldset class="field checks" id="deadline-status-group">
-            <legend>Vigencia</legend>
-          </fieldset>
+          <button type="button" class="button filters-toggle" id="filters-toggle" aria-expanded="false" aria-controls="filter-panel">Filtros <span class="active-count" id="filters-active"></span></button>
         </div>
 
-        <details class="more-filters" id="more-filters">
-          <summary>Más filtros <span class="active-count" id="more-active"></span></summary>
-          <div class="more-grid">
-            <fieldset class="field checks" id="record-type-group">
-              <legend>Tipo de registro</legend>
-            </fieldset>
+        <div class="filter-panel" id="filter-panel">
+          <div class="field field-exclude">
+            <label for="exclude">Excluir palabras</label>
+            <input type="search" id="exclude" name="exclude" autocomplete="off" spellcheck="false" aria-describedby="exclude-help">
+            <p id="exclude-help" class="help">Oculta los procesos que tengan alguna de estas palabras en el título o la descripción. Sin sinónimos.</p>
+          </div>
 
+          <div class="panel-grid">
             <div class="field">
-              <label for="department">Departamento</label>
-              <select id="department" name="department">
-                <option value="">Todos</option>
-              </select>
-            </div>
-
-            <div class="field">
-              <label for="modality">Modalidad</label>
-              <select id="modality" name="modality">
+              <label for="saved-search">Búsqueda guardada</label>
+              <select id="saved-search" name="saved_search">
                 <option value="">Todas</option>
               </select>
             </div>
 
-            <div class="field">
-              <label for="link-type">Enlace</label>
-              <select id="link-type" name="link_type">
-                <option value="">Todos</option>
-              </select>
-            </div>
-
-            <fieldset class="field range">
-              <legend>Cuantía (COP)</legend>
-              <label for="price-min">Desde</label>
-              <input type="number" id="price-min" name="price_min" min="0" step="1" inputmode="numeric">
-              <label for="price-max">Hasta</label>
-              <input type="number" id="price-max" name="price_max" min="0" step="1" inputmode="numeric">
-            </fieldset>
-
-            <fieldset class="field range">
-              <legend>Fecha de cierre</legend>
-              <label for="deadline-from">Desde</label>
-              <input type="date" id="deadline-from" name="deadline_from">
-              <label for="deadline-to">Hasta</label>
-              <input type="date" id="deadline-to" name="deadline_to">
-            </fieldset>
-
-            <fieldset class="field range">
-              <legend>Fecha de publicación</legend>
-              <label for="published-from">Desde</label>
-              <input type="date" id="published-from" name="published_from">
-              <label for="published-to">Hasta</label>
-              <input type="date" id="published-to" name="published_to">
+            <fieldset class="field checks" id="deadline-status-group">
+              <legend>Vigencia</legend>
             </fieldset>
           </div>
-        </details>
 
-        <div class="form-actions">
-          <button type="button" id="clear-filters" class="button button-secondary">Limpiar filtros</button>
+          <details class="more-filters" id="more-filters">
+            <summary>Más filtros <span class="active-count" id="more-active"></span></summary>
+            <div class="more-grid">
+              <fieldset class="field checks" id="record-type-group">
+                <legend>Tipo de registro</legend>
+              </fieldset>
+
+              <div class="field">
+                <label for="department">Departamento</label>
+                <select id="department" name="department">
+                  <option value="">Todos</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="modality">Modalidad</label>
+                <select id="modality" name="modality">
+                  <option value="">Todas</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="link-type">Enlace</label>
+                <select id="link-type" name="link_type">
+                  <option value="">Todos</option>
+                </select>
+              </div>
+
+              <fieldset class="field range">
+                <legend>Cuantía (COP)</legend>
+                <label for="price-min">Desde</label>
+                <input type="number" id="price-min" name="price_min" min="0" step="1" inputmode="numeric">
+                <label for="price-max">Hasta</label>
+                <input type="number" id="price-max" name="price_max" min="0" step="1" inputmode="numeric">
+                <p class="help range-help">Los procesos sin cuantía informada no cumplen este filtro.</p>
+              </fieldset>
+
+              <fieldset class="field range">
+                <legend>Fecha de cierre</legend>
+                <label for="deadline-from">Desde</label>
+                <input type="date" id="deadline-from" name="deadline_from">
+                <label for="deadline-to">Hasta</label>
+                <input type="date" id="deadline-to" name="deadline_to">
+              </fieldset>
+
+              <fieldset class="field range">
+                <legend>Fecha de publicación</legend>
+                <label for="published-from">Desde</label>
+                <input type="date" id="published-from" name="published_from">
+                <label for="published-to">Hasta</label>
+                <input type="date" id="published-to" name="published_to">
+              </fieldset>
+            </div>
+          </details>
+
+          <div class="form-actions">
+            <button type="button" id="clear-filters" class="button button-secondary">Limpiar filtros</button>
+          </div>
         </div>
       </form>
     </section>
 
-    <section class="tools" aria-labelledby="downloads-title" id="tools-section" hidden>
-      <h2 id="downloads-title">Descargar</h2>
-      <div class="download-groups">
-        <div class="download-group">
-          <p class="download-label">Base completa, generada cada noche</p>
-          <p class="download-links">
-            <a class="button" href="data/processes.xlsx" download>Excel (.xlsx)</a>
-            <a class="button" href="data/processes.csv" download>CSV</a>
-          </p>
-        </div>
-        <div class="download-group">
-          <p class="download-label">Resultados filtrados, con los filtros de arriba</p>
-          <p class="download-links">
-            <button type="button" class="button" id="download-filtered">Excel de los resultados</button>
-          </p>
-          <p class="help" id="download-status" aria-live="polite"></p>
-        </div>
-      </div>
-      <div class="portal-box">
-        <a class="button button-secondary" id="portal-link" target="_blank" rel="noopener noreferrer">Buscar lo más reciente en el portal</a>
-        <p class="help">Los datos abiertos llegan con unos días de atraso respecto al portal del SECOP II. Para lo publicado en los últimos días, busque en el portal.</p>
-      </div>
-      <p class="notice notice-warning" id="link-warning" hidden></p>
-    </section>
+    <p class="exclude-note" id="exclude-note" hidden>
+      <span id="exclude-note-text" aria-live="polite"></span>
+      <button type="button" class="button button-secondary button-compact" id="exclude-clear">Quitar exclusión</button>
+    </p>
 
     <section aria-labelledby="results-title" id="results" tabindex="-1">
       <h2 id="results-title" class="visually-hidden">Resultados</h2>
@@ -153,6 +163,12 @@
       <div class="more-results">
         <button type="button" class="button" id="show-more" hidden>Mostrar más</button>
       </div>
+    </section>
+
+    <section class="portal-box" id="portal-box" aria-label="Portal del SECOP II" hidden>
+      <a class="button button-secondary" id="portal-link" target="_blank" rel="noopener noreferrer">Buscar lo más reciente en el portal</a>
+      <p class="help">Los datos abiertos llegan con unos días de atraso respecto al portal del SECOP II. Para lo publicado en los últimos días, busque en el portal.</p>
+      <p class="notice notice-warning" id="link-warning" hidden></p>
     </section>
   </main>
 

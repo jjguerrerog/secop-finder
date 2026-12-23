@@ -232,3 +232,33 @@ def test_shared_free_text_cases() -> None:
         if got != case["expected"] or added != case["added"]:
             failures.append((case["name"], got, added))
     assert not failures
+
+
+def test_shared_exclude_cases() -> None:
+    """SPEC §6 "Excluir palabras": title and description only, no synonyms.
+    The same file runs in Node against site/matching.js."""
+    from secop.matching import match_exclude, match_free_text, parse_exclude_text, parse_free_text
+
+    cases = _free_text_cases()
+    assert len(cases["exclude_cases"]) >= 10
+    failures = []
+    for case in cases["exclude_cases"]:
+        tokens = parse_free_text(case.get("query", ""), cases["synonyms"], case.get("use_synonyms", True))
+        excluded = parse_exclude_text(case["exclude"])
+        got = []
+        for process in cases["processes"]:
+            fields = [normalize_text(process[k]) for k in ("title", "description", "entity", "reference")]
+            if match_free_text(tokens, fields) and not match_exclude(excluded, fields[:2]):
+                got.append(process["id"])
+        if got != case["expected"]:
+            failures.append((case["name"], got))
+    assert not failures
+
+
+def test_exclude_variants_give_the_same_tokens() -> None:
+    from secop.matching import parse_exclude_text
+
+    variants = ["construccion", "construcción", "CONSTRUCCIÓN", "construcción"]
+    assert {tuple((t.text, t.pattern.pattern) for t in parse_exclude_text(v)) for v in variants} == {
+        (("construccion", parse_exclude_text("construccion")[0].pattern.pattern),)
+    }
