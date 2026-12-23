@@ -1,6 +1,6 @@
 # SPEC: Buscador de procesos del SECOP II
 
-Versión 0.4 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
+Versión 0.5 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
 
 ## 1. Objetivo
 
@@ -110,7 +110,7 @@ defaults:
   document_priority:
     - aviso de convocatoria
     - aviso convocatoria
-    - pliego
+    - pliego*
     - invitacion
     - solicitud de cotizacion
     - solicitud de informacion
@@ -164,13 +164,16 @@ searches:
       - "mitigacion del riesgo"
       - "movimiento en masa"
       - "plan municipal de gestion del riesgo"
-      - "plan municipal para la gestion del riesgo"
       - "planes municipales de gestion del riesgo"
       - "estudio basico de gestion del riesgo"
       - "estudios basicos de gestion del riesgo"
       - "estudio detallado de gestion del riesgo"
       - "estudios detallados de gestion del riesgo"
-    ignore_phrases: []
+    ignore_phrases:
+      - "marco del plan municipal de gestion del riesgo"
+      - "desarrollo del plan municipal de gestion del riesgo"
+      - "ejecucion del plan municipal de gestion del riesgo"
+      - "cumplimiento del plan municipal de gestion del riesgo"
     exclude: ["seguros", "poda*", "ferreteria*"]
     unspsc_prefixes: []
 
@@ -249,7 +252,7 @@ La página recalcula `open`/`closed` al abrirse, porque los datos pueden tener h
 | 5 | `none` | Nada; `url` queda vacía | Sin enlace público |
 
 - Los pasos 3 y 4 solo se consultan para los procesos de la salida que siguen sin enlace, en lotes.
-- `document_priority` se compara con el nombre del archivo normalizado, con `_`, `-` y `.` como espacios. Gana la primera frase de la lista; en caso de empate, el archivo cargado más recientemente. Si ninguno cumple, no se enlaza un documento cualquiera.
+- `document_priority` se compara con el nombre del archivo normalizado, con `_`, `-` y `.` como espacios, y con las reglas de palabra de la sección 4 (`*` incluido). Gana la primera frase de la lista; en caso de empate, el archivo cargado más recientemente. Si ninguno cumple, no se enlaza un documento cualquiera.
 - Solo se aceptan direcciones de `secop.gov.co` que no sean la página de inicio de sesión.
 - Si un conjunto de apoyo falla, la corrida sigue sin ese paso, lo registra en `status.json` y avisa. No impide publicar.
 - La base se reconstruye cada noche: si la fuente se corrige, vuelve el enlace normal.
@@ -276,6 +279,7 @@ La página recalcula `open`/`closed` al abrirse, porque los datos pueden tener h
 | `document_name` | nombre del archivo, solo si `url_type` es `document` |
 
 - Los valores de relleno (3.2, punto 8) se convierten en vacío (`null`). **Excepción:** una modalidad vacía o de relleno se guarda como "Sin modalidad informada", para poder filtrarla.
+- Un valor de 0 en `base_price` o `awarded_value` significa que la fuente no lo informó: se guarda vacío.
 - Las fechas se guardan con `-05:00`, sin cambiar la hora.
 - El sufijo de fase se quita solo si su contenido es una fase vista en los datos.
 
@@ -285,13 +289,30 @@ La página recalcula `open`/`closed` al abrirse, porque los datos pueden tener h
 
 En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript sin framework ni paso de compilación.
 
-**Filtros:** búsqueda guardada, texto libre, vigencia, tipo de registro, departamento, modalidad, enlace, rango de cuantía, rango de cierre y de publicación.
+**Filtros:** búsqueda guardada, texto libre, palabras por excluir, vigencia, tipo de registro, departamento, modalidad, enlace, rango de cuantía, rango de cierre y de publicación.
 
 **Texto libre:** busca en título, descripción, entidad y referencia, con la normalización de la sección 4.
 - Las palabras se separan por espacios y deben aparecer todas, en cualquier orden y campo. Cada una vale como prefijo: "acued" encuentra "acueducto".
 - Lo que va entre comillas se busca como frase exacta.
 - Aplica los sinónimos de la sección 4 a cada palabra o frase. Si el texto completo pertenece a un grupo, se trata como una frase, aunque no lleve comillas.
 - Muestra qué palabras se agregaron y permite desactivarlas con "Incluir sinónimos", activo al abrir.
+
+**Excluir palabras:** un campo aparte, junto al texto libre, que oculta los procesos que contengan alguna de esas palabras.
+- Busca solo en título y descripción, no en la entidad ni en la referencia.
+- Las palabras se separan por espacios y basta con que aparezca una. Cada una vale como prefijo: "construccion" también oculta "construcciones". Entre comillas se excluye la frase exacta.
+- No influyen tildes ni mayúsculas. No aplica sinónimos, para no ocultar procesos sin que se note.
+- Se combina con los demás filtros, incluidas las búsquedas guardadas.
+- Dice cuántos procesos ocultó y permite quitar la exclusión con un clic.
+- Queda escrita en la hoja `Información` del Excel filtrado.
+
+**Los resultados son lo primero:** al abrir, el título del primer resultado se ve sin bajar, tanto a 1280×720 como a 360×740.
+- Las descargas no van entre los filtros y los resultados. Van en un botón "Descargar" junto al número de resultados, que abre las opciones.
+- El botón al portal y la nota sobre el rezago van después de los resultados o dentro de ese mismo menú.
+- En celular quedan a la vista el texto libre y un botón "Filtros", que dice cuántos hay activos. Los demás filtros van plegados ahí.
+- "Ver documentos" va en la misma fila que el enlace principal de cada resultado, no debajo de los demás datos.
+
+**Cuantía vacía:** se muestra "No informada".
+**Datos viejos:** si la última actualización tiene más de 48 horas, la página lo advierte.
 
 **Orden inicial:** vigentes, con el cierre más próximo primero.
 **Tipo de registro:** al abrir se ve todo; las solicitudes de información y los registros sin determinar llevan una etiqueta.
@@ -301,7 +322,7 @@ En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript s
 **Siempre visible:** fecha de la última actualización, publicación más reciente incluida y número de resultados.
 
 **Mis búsquedas**
-- Cualquiera puede crear, editar y borrar búsquedas en la página, con las mismas reglas de la sección 4. Se guardan en `localStorage` y no cambian las del repositorio.
+- Cualquiera puede crear, editar y borrar búsquedas en la página, con las mismas reglas de la sección 4, incluidas sus exclusiones. Se guardan en `localStorage` y no cambian las del repositorio.
 - Se puede partir de una copia de una búsqueda guardada.
 - Cada búsqueda usa los sinónimos del repositorio, y el usuario puede agregar los suyos. También quedan en su navegador y viajan en el enlace de "Compartir".
 - La base local trae todos los procesos vigentes, pero el histórico solo de las búsquedas guardadas. Al usar una búsqueda propia, la página lo advierte y ofrece "Buscar en todo el SECOP".
@@ -363,6 +384,7 @@ src/secop/cli.py           # python -m secop.cli build --output site/data
 site/index.html, app.js, matching.js, excel.js, styles.css
 tests/                     # pytest, sin acceso a la red
 .github/workflows/refresh.yml
+start_page.bat             # abre la página local con doble clic (Windows)
 environment.yml            # micromamba, entorno "secop", Python 3.12
 README.md
 ```
@@ -372,7 +394,15 @@ README.md
 - Sin claves ni tokens en el código. El token de Socrata es opcional y va como secreto de Actions.
 - Pausas y reintentos con espera creciente ante errores 429 y 5xx.
 
-**Automatización (`refresh.yml`):** una vez al día y también manual. Si la descarga falla, llega con menos del 80% de las filas anteriores o no pasa las pruebas, **no despliega** y queda la versión anterior.
+**Automatización (`refresh.yml`):** una vez al día, a las 09:17 UTC (4:17 a. m. en Colombia), y también manual. GitHub puede atrasar las ejecuciones programadas.
+- Orden: pruebas → pipeline → comprobaciones → publicación en Pages.
+- **No publica**, y queda la versión anterior, si fallan las pruebas o la descarga, si falta alguno de los cinco archivos o si las filas recibidas son menos del 80% de las publicadas.
+- La cifra anterior se lee del `status.json` publicado. Si responde 404, es la primera publicación y se omite esa comprobación; con cualquier otro error, no publica.
+- Solo una publicación a la vez.
+- Publica únicamente la carpeta `site/`.
+- La página pide los datos de forma que el navegador siempre compruebe si hay una versión nueva.
+
+**En el computador del dueño:** `start_page.bat` abre la página local con doble clic.
 
 ## 9. Tareas para Code, en orden
 
@@ -381,14 +411,15 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 1. **Prueba de conexión. Hecha el 2026-12-22:** GitHub Actions leyó una fila de la API (HTTP 200 en 0,55 s). Si más adelante se bloquea el acceso, el plan B es correr el pipeline en el computador del dueño y subir el resultado.
 2. **Pipeline en Python. Aprobada el 2026-12-22.** Corrida completa en GitHub Actions con `processes.json` y `status.json`.
 3. **Ajustes de la versión 0.3 y exportación** a CSV y Excel. **Aprobada el 2026-12-22.**
-4. **Ajustes de la versión 0.4 y página** con filtros, documentos y descarga.
-5. **Mis búsquedas, consulta en vivo y "Actualizar mi Excel".**
-6. **Automatización diaria** y publicación en Pages.
+4. **Ajustes de la versión 0.4 y página** con filtros, documentos y descarga. **Aprobada el 2026-12-22.**
+5. **Ajustes de la versión 0.5 y publicación:** página pública en Pages, con actualización diaria.
+6. **Mis búsquedas, consulta en vivo y "Actualizar mi Excel".**
 
 ## 10. Criterios de aceptación
 
 - [ ] Agregar o cambiar una búsqueda en `searches.yml` cambia los resultados sin tocar código ni pruebas. No hay términos temáticos en `src/` ni en `site/*.js`.
 - [ ] "hidrologia", "HIDROLOGÍA" e "Hidrología" dan el mismo resultado.
+- [ ] Excluir "construcción", "construccion" o "CONSTRUCCIÓN" oculta los mismos procesos, y la página dice cuántos.
 - [ ] Python y JavaScript pasan los mismos casos de coincidencia.
 - [ ] Buscar "deslizamientos" también trae procesos que dicen "movimientos en masa" o "remoción en masa", y al revés.
 - [ ] Agregar un sinónimo en `searches.yml` amplía los resultados sin tocar código ni pruebas.
@@ -404,12 +435,14 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 - [ ] Al filtrar una búsqueda guardada en Excel aparecen todos sus procesos, también los que están en otra.
 - [ ] "Ver documentos" lista los archivos de un proceso y sus enlaces descargan.
 - [ ] La página se puede usar en un celular de 360 px de ancho.
+- [ ] Al abrir la página se ve el primer resultado sin bajar, en computador y en celular.
 - [ ] Las solicitudes de información se distinguen de las convocatorias y se pueden ocultar.
 - [ ] Una persona sin cuenta descarga la base completa con un clic.
 - [ ] Un Excel con marcas, pasado por "Actualizar mi Excel", conserva el 100% de las marcas y notas.
 - [ ] La base inicial (JSON comprimido) pesa menos de 10 MB. Si pesa más, avisar antes de recortar datos.
 - [ ] El pipeline completo termina en menos de 30 minutos en Actions. Si no, avisar.
 - [ ] Una descarga fallida no reemplaza los datos publicados.
+- [ ] La página pública se actualiza sola cada día y dice de cuándo son sus datos.
 
 ## 11. Después de esta versión
 
@@ -421,9 +454,9 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 ## 12. Por verificar
 
-- Efecto de los términos de la versión 0.4 en `flood_risk` (tarea 4).
-- Que el Excel de los resultados filtrados, hecho en el navegador, abra en Excel y en Google Sheets (tarea 4, lo prueba el dueño).
-- Velocidad de la página en un celular, con unos 12 MB de JSON (tarea 4).
+- Que GitHub Pages entregue los datos comprimidos, y cuánto tarda la página en un celular real con red (tarea 5).
+- Que los documentos abran desde la página pública (tarea 5, lo prueba el dueño).
+- A qué hora se actualiza la fuente cada día. El 22 de diciembre fue a las 07:44 UTC.
 - Si la fuente corrige los registros de las dos tandas de diciembre (3.2, punto 17).
-- En 2027: agregar el nuevo conjunto de archivos a `document_datasets`. Documentar en el README.
+- En 2027: agregar el nuevo conjunto de archivos a `document_datasets`. Documentado en el README.
 - GitHub desactiva las tareas programadas de repositorios públicos tras 60 días sin actividad. Documentar en el README cómo reactivarla.
