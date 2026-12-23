@@ -576,7 +576,8 @@
     state.shown = end;
     const total = state.filtered.length;
     const count = byId("result-count");
-    count.textContent = total ? plural(total, "proceso", "procesos") : "Ningún proceso";
+    count.textContent = "";
+    count.appendChild(h("span", { className: "total-count", text: total ? plural(total, "proceso", "procesos") : "Ningún proceso" }));
     if (total > end) count.appendChild(h("span", { className: "shown-count", text: " · se muestran " + integerFormat.format(end) }));
     byId("empty-results").hidden = total > 0;
     const more = byId("show-more");
