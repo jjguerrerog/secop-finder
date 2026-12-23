@@ -360,7 +360,9 @@ def run_build(
     payload = export.encode_json(
         export.build_processes_payload(records, generated_at, client.last_modified)
     )
-    config_bytes = export.encode_json(export.build_config_payload(config, columns, generated_at))
+    config_bytes = export.encode_json(
+        export.build_config_payload(config, columns, generated_at, client.last_modified)
+    )
     csv_bytes = export.build_csv(records, columns)
     xlsx_bytes = export.build_xlsx(
         records,

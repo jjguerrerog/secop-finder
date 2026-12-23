@@ -106,6 +106,9 @@ def test_build_writes_json_with_spec_columns(tmp_path, config, fixture_rows) -> 
     payload = json.loads((tmp_path / "processes.json").read_text(encoding="utf-8"))
     assert payload["source"]["license"] == "CC BY-SA 4.0"
     assert "Colombia Compra Eficiente" in payload["source"]["name"]
+    config_json = json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))
+    assert config_json["source"] == payload["source"]
+    assert config_json["source"]["source_last_modified"] == "Mon, 21 Dec 2026 08:37:36 GMT"
     assert payload["columns"] == list(OUTPUT_COLUMNS)
     assert all(list(p) == list(OUTPUT_COLUMNS) for p in payload["processes"])
     saved_status = json.loads((tmp_path / "status.json").read_text(encoding="utf-8"))

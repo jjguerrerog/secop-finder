@@ -493,7 +493,10 @@ def _write_info_sheet(
 
 
 def build_config_payload(
-    config: PipelineConfig, spec: ColumnsSpec, generated_at: str | None
+    config: PipelineConfig,
+    spec: ColumnsSpec,
+    generated_at: str | None,
+    source_last_modified: str | None = None,
 ) -> dict[str, Any]:
     """``config.json`` (SPEC section 5): what the page needs from the configuration.
 
@@ -502,7 +505,7 @@ def build_config_payload(
     """
     return {
         "generated_at": generated_at,
-        "source": source_metadata(),
+        "source": source_metadata(source_last_modified),
         "published_since": config.published_since.isoformat(),
         "excluded_modalities": list(config.excluded_modalities),
         "record_types": {k: list(v) for k, v in config.record_types.items()},

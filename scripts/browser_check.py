@@ -1,7 +1,7 @@
 """Task 4, B4: check the page in a real browser with the real data.
 
 Serves ``site/`` locally, opens it in Microsoft Edge (Playwright, headless) at
-360 px and 1280 px, and checks: loading, every filter (result counts compared
+360 px and 1280 px, and checks: loading (also with each data file blocked), every filter (result counts compared
 with a count made here in Python with the same rules), "Ver documentos" (also
 with the API down), copying the reference, both downloads (the filtered Excel
 is opened with openpyxl and compared with the nightly one), keyboard access,
@@ -399,6 +399,23 @@ def measure_load(browser, url: str, width: int, cpu_rate: int, screenshot: Path 
     return result
 
 
+def check_load_failure(browser, url: str) -> dict[str, Any]:
+    """Block each data file in turn: the page must say so and hide the filters."""
+    result: dict[str, Any] = {}
+    for name in ("config.json", "status.json", "processes.json"):
+        page = browser.new_page(viewport={"width": 360, "height": WIDTHS[360]})
+        page.route(f"**/data/{name}", lambda route: route.abort())
+        page.goto(url)
+        box = page.locator("#load-error")
+        expect(box).to_be_visible(timeout=30_000)
+        result[name] = {
+            "message": box.inner_text().replace("\n", " "),
+            "filters_hidden": page.locator("#filters-section").is_hidden(),
+        }
+        page.close()
+    return result
+
+
 def close_quietly(browser) -> None:
     """Closing can crash the Playwright driver after downloads; results are already saved."""
     try:
@@ -421,6 +438,7 @@ def run(output: Path) -> dict[str, Any]:
             measure_load(browser, url, 360, 6, None),
             measure_load(browser, url, 360, 1, IMAGES / "task-04-load-360-dark.png", dark=True),
         ]
+        results["load_failure"] = check_load_failure(browser, url)
         close_quietly(browser)
     for width, height in WIDTHS.items():
         # One Playwright driver per width, so a crash on close cannot stop the next one.

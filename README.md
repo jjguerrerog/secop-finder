@@ -27,7 +27,12 @@ micromamba run -r D:\micromamba -n secop python -m pytest
 micromamba run -r D:\micromamba -n secop node --test "tests/js/*.test.mjs"
 ```
 
-La prueba en navegador real (`scripts/browser_check.py`) usa Microsoft Edge con Playwright; Playwright se instala aparte con `pip install playwright`, solo en el computador donde se corre.
+La prueba en navegador real (`scripts/browser_check.py`) usa Microsoft Edge con Playwright; Playwright se instala aparte con `pip install playwright==1.49.1`, solo en el computador donde se corre. Necesita los cinco archivos en `site/data/`:
+
+```bat
+set PYTHONPATH=src
+micromamba run -r D:\micromamba -n secop python scripts/browser_check.py --output %TEMP%\resultados-navegador.json
+```
 
 ## Bibliotecas incluidas
 
