@@ -24,7 +24,12 @@
   const DATASET_ID = /^[a-z0-9]{4}-[a-z0-9]{4}$/;
   const DOCUMENT_FIELDS = "id_documento,nombre_archivo,extensi_n,tamanno_archivo,fecha_carga,url_descarga_documento";
   const DOCUMENT_LIMIT = 1000;
+  // Consultas a la API (Ver documentos). Los datos de la página pesan unos
+  // 2 MB comprimidos: en una conexión lenta tardan más, así que tienen su
+  // propio límite, y a los pocos segundos la página avisa que sigue cargando.
   const FETCH_TIMEOUT_MS = 30000;
+  const DATA_TIMEOUT_MS = 5 * 60 * 1000;
+  const SLOW_LOAD_NOTICE_MS = 8000;
   const BATCH_SIZE = 25;
   const TEXT_DEBOUNCE_MS = 200;
   const TIME_ZONE = "America/Bogota";
@@ -137,7 +142,7 @@
    */
   async function fetchJson(url, revalidate) {
     const controller = new AbortController();
-    const timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
+    const timer = setTimeout(function () { controller.abort(); }, revalidate ? DATA_TIMEOUT_MS : FETCH_TIMEOUT_MS);
     try {
       const options = { signal: controller.signal, headers: { Accept: "application/json" } };
       if (revalidate) options.cache = "no-cache";
@@ -177,6 +182,10 @@
   // --- Carga ----------------------------------------------------------------
 
   async function load() {
+    const slowNotice = setTimeout(function () {
+      byId("loading-text").textContent =
+        "La conexión está lenta: los datos pesan unos 2 MB y siguen llegando. Espere un poco más; no hace falta recargar.";
+    }, SLOW_LOAD_NOTICE_MS);
     try {
       const results = await Promise.all([
         fetchJson(DATA_FILES.config, true),
@@ -189,6 +198,8 @@
     } catch (error) {
       showLoadError(error);
       return;
+    } finally {
+      clearTimeout(slowNotice);
     }
     try {
       prepare();

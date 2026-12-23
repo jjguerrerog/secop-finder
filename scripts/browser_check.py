@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import functools
+import gzip
 import hashlib
 import http.server
 import json
@@ -67,8 +68,46 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def serve(directory: Path) -> tuple[http.server.ThreadingHTTPServer, str]:
-    handler = functools.partial(QuietHandler, directory=str(directory))
+class PagesLikeHandler(QuietHandler):
+    """Serves like GitHub Pages does (measured on the public page): gzip for
+    text files, ``Cache-Control: max-age=600``, ETag and 304 on revalidation.
+    Used to simulate a phone network without the real connection's speed."""
+
+    COMPRESSED = {".html", ".js", ".css", ".json", ".csv"}
+    _cache: dict[Path, tuple[bytes, bytes, str]] = {}
+
+    def do_GET(self) -> None:  # noqa: N802 (http.server API)
+        path = Path(self.translate_path(self.path.split("?")[0]))
+        if path.is_dir():
+            path = path / "index.html"
+        if not path.is_file():
+            self.send_error(404)
+            return
+        if path not in self._cache:
+            raw = path.read_bytes()
+            self._cache[path] = (raw, gzip.compress(raw, 6), f'W/"{hashlib.md5(raw).hexdigest()}"')
+        raw, packed, etag = self._cache[path]
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "max-age=600")
+            self.end_headers()
+            return
+        use_gzip = path.suffix in self.COMPRESSED and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        body = packed if use_gzip else raw
+        self.send_response(200)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "max-age=600")
+        self.send_header("ETag", etag)
+        if use_gzip:
+            self.send_header("Content-Encoding", "gzip")
+        self.end_headers()
+        self.wfile.write(body)
+
+
+def serve(directory: Path, pages_like: bool = False) -> tuple[http.server.ThreadingHTTPServer, str]:
+    handler = functools.partial(PagesLikeHandler if pages_like else QuietHandler, directory=str(directory))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, f"http://127.0.0.1:{server.server_address[1]}/"
@@ -160,8 +199,11 @@ def _in_range(value: str | None, start: str | None, end: str | None) -> bool:
 # --- Driving the page --------------------------------------------------------------
 
 
+READY_TIMEOUT_MS = 180_000
+
+
 def wait_ready(page: Page) -> None:
-    page.wait_for_selector("html[data-ready=true]", timeout=180_000)
+    page.wait_for_selector("html[data-ready=true]", timeout=READY_TIMEOUT_MS)
 
 
 def ready_ms(page: Page) -> float:
@@ -606,10 +648,11 @@ def visit(page: Page, url: str, encodings: dict[str, str]) -> dict[str, Any]:
     }
 
 
-def measure_network(browser, url: str) -> dict[str, Any]:
+def measure_network(browser, url: str, phones: bool) -> dict[str, Any]:
     """Bytes on the first and second visit (same browser cache), compression,
-    and loading on simulated phone networks with a 4x slower CPU."""
-    result: dict[str, Any] = {}
+    and, with ``phones``, loading on simulated phone networks with a 4x
+    slower CPU."""
+    result: dict[str, Any] = {"url": url}
     context = new_context(browser, 1280)
     encodings: dict[str, str] = {}
     result["first_visit"] = visit(context.new_page(), url, encodings)
@@ -618,7 +661,7 @@ def measure_network(browser, url: str) -> dict[str, Any]:
     result["second_visit"] = visit(context.new_page(), url, encodings)
     result["second_visit_headers"] = dict(encodings)
     context.close()
-    for name, conditions in NETWORKS.items():
+    for name, conditions in NETWORKS.items() if phones else ():
         context = new_context(browser, 360)
         page = context.new_page()
         session = context.new_cdp_session(page)
@@ -679,7 +722,12 @@ def run(output: Path, url: str | None, data: Path, prefix: str, network: bool) -
         generated_at = json.loads((data / "processes.json").read_text(encoding="utf-8"))["generated_at"]
         results["stale_warning"] = check_stale_warning(browser, url, generated_at)
         if network:
-            results["network"] = measure_network(browser, url)
+            results["network"] = measure_network(browser, url, phones=False)
+            # Phone networks on a local server that serves like Pages: the real
+            # connection may be slower than the simulated one.
+            local, local_url = serve(SITE, pages_like=True)
+            results["network_simulated"] = measure_network(browser, local_url, phones=True)
+            local.shutdown()
         save()
         close_quietly(browser)
     for width in VIEWPORTS:
@@ -742,7 +790,10 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=SITE / "data", help="the five data files behind the page")
     parser.add_argument("--prefix", default="task-05-local", help="screenshot name prefix")
     parser.add_argument("--network", action="store_true", help="also measure transfer, compression and phone networks")
+    parser.add_argument("--ready-timeout", type=int, default=180, help="seconds to wait for the data on each load")
     args = parser.parse_args()
+    global READY_TIMEOUT_MS
+    READY_TIMEOUT_MS = args.ready_timeout * 1000
     url = args.url if args.url is None or args.url.endswith("/") else args.url + "/"
     results = run(args.output, url, args.data_dir, args.prefix, args.network)
     for key in ("width_360", "width_1280"):
