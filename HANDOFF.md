@@ -1,6 +1,6 @@
 # Handoff
 
-Actualizado: 2026-12-30, tarde (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: en curso
+Actualizado: 2026-12-30, 16:50 (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: por revisar
 
 ## Hecho
 
@@ -9,17 +9,17 @@ Actualizado: 2026-12-30, tarde (hora de Colombia) · Tarea: 6, versión 0.6, Mis
 - Parte B: Mis búsquedas y Compartir (`site/my-searches.js`, `tests/js/my-searches.test.mjs`, `tests/test_my_searches.py`). Probada en Edge a 360 y 1280 px con el servidor local.
 - Parte C: Buscar en todo el SECOP (`site/live-search.js`, `tests/fixtures/live_cases.json`, `tests/test_live_cases.py`, `tests/js/live-search.test.mjs`). Probada con API simulada y con consultas reales.
 
+- Todo está en GitHub (`main`) y publicado desde `b760753` (ejecución 52845280874). La página pública abrió una vez a 1280 px y la consulta en vivo respondió.
+- Reporte: `docs/reports/task-06.md`.
+- Solo en el computador: `site/data/` del 2026-12-22 (en `.gitignore`) y siete capturas `task-05-local-*` sin subir.
+
 ## En curso
 
-Publicación final con `refresh.yml` y reporte `docs/reports/task-06.md`.
+Nada.
 
 ## Siguiente paso
 
-```bat
-gh run list --workflow refresh.yml --limit 3
-```
-
-Si terminó bien, una sola carga de la página pública con una consulta en vivo, y el reporte.
+El usuario revisa la tarea 6. No empezar la tarea 7 ("Actualizar mi Excel") sin su aprobación.
 
 ## Decisiones
 
@@ -29,6 +29,8 @@ Si terminó bien, una sola carga de la página pública con una consulta en vivo
 
 ## Problemas y hallazgos
 
+- Con datos de más de 48 horas, el aviso baja el primer resultado: en 360×740 el título no se ve completo.
+- El controlador de Playwright se cae al cerrar después de una descarga; los resultados ya quedaron guardados.
 - La conexión del dueño puede ser lenta y con datos limitados: ver "Conexión del dueño" en la tarea 6.
 - GitHub rechazó un push por la protección de correo privado de la cuenta. Los commits nuevos usan la dirección `noreply` de GitHub, sin cambiar la configuración de git.
 
@@ -40,3 +42,5 @@ micromamba run -r D:\micromamba -n secop node --test "tests/js/*.test.mjs"
 set PYTHONPATH=src
 micromamba run -r D:\micromamba -n secop python scripts/browser_check_searches.py --width 360 --output %TEMP%\busquedas.json
 ```
+
+Última publicación: <https://github.com/jjguerrerog/secop-finder/actions/runs/52845280874>
