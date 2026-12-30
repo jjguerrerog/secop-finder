@@ -1,6 +1,6 @@
 # SPEC: Buscador de procesos del SECOP II
 
-Versión 0.5 · 2026-12-22 · Primera versión (prueba) · Para construir con Claude Code
+Versión 0.6 · 2026-12-29 · Primera versión (prueba) · Para construir con Claude Code
 
 ## 1. Objetivo
 
@@ -299,7 +299,9 @@ En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript s
 
 **Excluir palabras:** un campo aparte, junto al texto libre, que oculta los procesos que contengan alguna de esas palabras.
 - Busca solo en título y descripción, no en la entidad ni en la referencia.
-- Las palabras se separan por espacios y basta con que aparezca una. Cada una vale como prefijo: "construccion" también oculta "construcciones". Entre comillas se excluye la frase exacta.
+- **Se separa por comas**, y basta con que aparezca una de las partes. Cada parte es una palabra o una frase completa: `construcción de vías, interventoría` excluye esa frase y esa palabra, nunca "de".
+- La última palabra de cada parte vale como prefijo: "construccion" también oculta "construcciones". Entre comillas se excluye la frase exacta; una coma dentro de las comillas no separa.
+- El texto de ayuda lo dice: "Separe con comas. Ejemplo: construcción de vías, interventoría".
 - No influyen tildes ni mayúsculas. No aplica sinónimos, para no ocultar procesos sin que se note.
 - Se combina con los demás filtros, incluidas las búsquedas guardadas.
 - Dice cuántos procesos ocultó y permite quitar la exclusión con un clic.
@@ -322,17 +324,30 @@ En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript s
 **Siempre visible:** fecha de la última actualización, publicación más reciente incluida y número de resultados.
 
 **Mis búsquedas**
-- Cualquiera puede crear, editar y borrar búsquedas en la página, con las mismas reglas de la sección 4, incluidas sus exclusiones. Se guardan en `localStorage` y no cambian las del repositorio.
-- Se puede partir de una copia de una búsqueda guardada.
-- Cada búsqueda usa los sinónimos del repositorio, y el usuario puede agregar los suyos. También quedan en su navegador y viajan en el enlace de "Compartir".
+- Cualquiera puede crear, editar, duplicar y borrar búsquedas en la página. Se guardan en `localStorage` y no cambian las del repositorio. Si el navegador no permite guardar, la página lo dice y la búsqueda funciona hasta cerrarla.
+- Se puede empezar de cero o de una copia de una búsqueda guardada.
+- El formulario pide un nombre y las palabras por incluir. Las palabras por excluir, las frases por ignorar, los sinónimos propios y "Usar sinónimos" van en "Opciones avanzadas".
+- Las listas se separan por comas y siguen las reglas de la sección 4: aquí el prefijo solo vale con `*`. La ayuda lo explica con un ejemplo.
+- Cada búsqueda usa los sinónimos del repositorio y los propios. Si una palabra queda en dos grupos, el formulario lo señala y no guarda.
+- Antes de guardar muestra cuántos procesos de la base cumplen la búsqueda, y cuántos por cada palabra.
+- Aparecen en el mismo selector que las guardadas, en un grupo aparte.
 - La base local trae todos los procesos vigentes, pero el histórico solo de las búsquedas guardadas. Al usar una búsqueda propia, la página lo advierte y ofrece "Buscar en todo el SECOP".
-- "Compartir" genera un enlace con la búsqueda y los filtros en la URL.
 - Se pueden exportar como YAML para pegarlas en `searches.yml`.
 
+**Compartir**
+- Genera un enlace con los filtros y, si es una búsqueda propia, con su definición. Va después de `#`, así no se envía al servidor.
+- Quien lo abre ve los resultados y puede guardar la búsqueda. Nunca se guarda sola ni reemplaza una existente.
+- Un enlace dañado, demasiado largo o de una versión desconocida muestra un mensaje claro y la página abre normal.
+- Lo que llega en el enlace es texto de terceros: se valida (tipos, máximo 50 palabras y 100 caracteres cada una) y se muestra con `textContent`.
+
 **Buscar en todo el SECOP**
-- Consulta la API en vivo desde el navegador, con límite de 1.000 resultados y aviso si hay más.
-- Envía las variantes con y sin tilde de cada término, incluidos sus sinónimos, y luego aplica la coincidencia local.
-- Si la API falla, muestra un mensaje claro y la base local sigue funcionando.
+- Consulta la API en vivo desde el navegador, solo al hacer clic, con la búsqueda y el texto libre activos.
+- Trae máximo 1.000 filas, las publicadas más recientemente. Si hay más, lo dice y sugiere acortar las fechas.
+- Permite elegir desde qué fecha (por defecto, 2025-01-01). Solo modalidades competitivas, con una casilla para incluir contratación directa y régimen especial.
+- La API distingue tildes. Por cada palabra se envían la forma sin tilde, una por cada vocal con tilde y, si tiene "n", la forma con "ñ". Luego se aplica la coincidencia local, que decide.
+- Se limpia, se deduplica y se calcula el estado con las mismas reglas de la sección 5, probadas con un archivo de casos común a Python y JavaScript.
+- Los resultados se muestran en la misma lista, con un aviso de que son en vivo y un botón para volver a la base. Los demás filtros, "Ver documentos" y el Excel filtrado también funcionan sobre ellos.
+- Muestra el avance y permite cancelar. Si la API falla, muestra un mensaje claro y la base local sigue funcionando.
 
 **Enlace al portal:** botón "Buscar lo más reciente en el portal", que abre la búsqueda pública del SECOP II, con una nota sobre el rezago de los datos.
 
@@ -364,8 +379,12 @@ En español, usable en celular (desde 360 px de ancho). HTML, CSS y JavaScript s
 
 **Actualizar mi Excel**
 - El usuario carga su archivo anterior y recibe uno nuevo con los datos del día y sus marcas, prioridades y notas intactas. Se cruza por `process_id`.
-- Las filas marcadas que ya no estén en la base se conservan.
-- Todo ocurre en el navegador. El archivo no se sube a ningún servidor.
+- Puede elegir entre actualizar solo los procesos de su archivo o agregar también los nuevos que cumplan los filtros activos de la página.
+- Las filas con marca, prioridad o notas que ya no estén en la base se conservan con sus últimos datos. Las que no tienen nada escrito y ya no están, salen; la página dice cuántas.
+- Una columna "Novedad" indica: Nuevo, Cambió, Sin cambios o Ya no está en la base.
+- Las columnas que el usuario haya agregado se conservan al final. Los colores y otros formatos propios no se conservan, y la página lo advierte antes.
+- Funciona con un archivo guardado desde Excel o descargado de Google Sheets.
+- Todo ocurre en el navegador. El archivo no se sube a ningún servidor y el original no se modifica.
 
 ## 8. Estructura del repositorio
 
@@ -394,7 +413,7 @@ README.md
 - Sin claves ni tokens en el código. El token de Socrata es opcional y va como secreto de Actions.
 - Pausas y reintentos con espera creciente ante errores 429 y 5xx.
 
-**Automatización (`refresh.yml`):** una vez al día, a las 09:17 UTC (4:17 a. m. en Colombia), y también manual. GitHub puede atrasar las ejecuciones programadas.
+**Automatización (`refresh.yml`):** una vez al día, y también manual. Está programada a las 09:17 UTC, pero GitHub la atrasa: del 23 al 29 de diciembre de 2026 corrió todos los días, entre las 10:40 a. m. y las 3:00 p. m. de Colombia. Por eso la página y el README dicen "una vez al día", sin prometer una hora.
 - Orden: pruebas → pipeline → comprobaciones → publicación en Pages.
 - **No publica**, y queda la versión anterior, si fallan las pruebas o la descarga, si falta alguno de los cinco archivos o si las filas recibidas son menos del 80% de las publicadas.
 - La cifra anterior se lee del `status.json` publicado. Si responde 404, es la primera publicación y se omite esa comprobación; con cualquier otro error, no publica.
@@ -412,13 +431,17 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 2. **Pipeline en Python. Aprobada el 2026-12-22.** Corrida completa en GitHub Actions con `processes.json` y `status.json`.
 3. **Ajustes de la versión 0.3 y exportación** a CSV y Excel. **Aprobada el 2026-12-22.**
 4. **Ajustes de la versión 0.4 y página** con filtros, documentos y descarga. **Aprobada el 2026-12-22.**
-5. **Ajustes de la versión 0.5 y publicación:** página pública en Pages, con actualización diaria.
-6. **Mis búsquedas, consulta en vivo y "Actualizar mi Excel".**
+5. **Ajustes de la versión 0.5 y publicación:** página pública en Pages, con actualización diaria. **Aprobada el 2026-12-29.**
+6. **Ajustes de la versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP.**
+7. **Actualizar mi Excel.**
 
 ## 10. Criterios de aceptación
 
 - [ ] Agregar o cambiar una búsqueda en `searches.yml` cambia los resultados sin tocar código ni pruebas. No hay términos temáticos en `src/` ni en `site/*.js`.
 - [ ] "hidrologia", "HIDROLOGÍA" e "Hidrología" dan el mismo resultado.
+- [ ] Excluir `construcción de vías` sin comillas oculta solo los procesos con esa frase.
+- [ ] Una búsqueda propia sigue ahí al volver a abrir la página, y su enlace muestra lo mismo en otro navegador.
+- [ ] "Buscar en todo el SECOP" encuentra "hidrología" escrita con y sin tilde.
 - [ ] Excluir "construcción", "construccion" o "CONSTRUCCIÓN" oculta los mismos procesos, y la página dice cuántos.
 - [ ] Python y JavaScript pasan los mismos casos de coincidencia.
 - [ ] Buscar "deslizamientos" también trae procesos que dicen "movimientos en masa" o "remoción en masa", y al revés.
@@ -454,9 +477,8 @@ Detenerse al final de cada tarea y mostrar el resultado antes de seguir.
 
 ## 12. Por verificar
 
-- Que GitHub Pages entregue los datos comprimidos, y cuánto tarda la página en un celular real con red (tarea 5).
-- Que los documentos abran desde la página pública (tarea 5, lo prueba el dueño).
-- A qué hora se actualiza la fuente cada día. El 22 de diciembre fue a las 07:44 UTC.
+- Cuánto tarda la API en responder a "Buscar en todo el SECOP" con búsquedas de muchas palabras (tarea 6).
+- Si la fuente vuelve a cargar publicaciones recientes: el 29 de diciembre de 2026 la más reciente era del 22.
 - Si la fuente corrige los registros de las dos tandas de diciembre (3.2, punto 17).
 - En 2027: agregar el nuevo conjunto de archivos a `document_datasets`. Documentado en el README.
 - GitHub desactiva las tareas programadas de repositorios públicos tras 60 días sin actividad. Documentar en el README cómo reactivarla.
