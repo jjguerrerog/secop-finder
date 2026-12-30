@@ -575,7 +575,7 @@ def match_free_text(tokens: Sequence[FreeTextToken], normalized_fields: Sequence
 
 @dataclass(frozen=True)
 class ExcludeToken:
-    """One excluded word (word prefix) or quoted phrase (whole words)."""
+    """One excluded word or phrase; its last word is a prefix unless it was quoted."""
 
     text: str
     is_phrase: bool
@@ -583,12 +583,32 @@ class ExcludeToken:
 
 
 def parse_exclude_text(text: str | None) -> list[ExcludeToken]:
-    """Words and phrases to exclude. Same splitting as the free text, but
-    without synonyms: only what the user wrote is excluded."""
-    return [
-        ExcludeToken(token_text, is_phrase, compile_term(term))
-        for token_text, term, is_phrase in split_free_text(text, ())
-    ]
+    """Comma-separated parts to exclude, each one a word or a whole phrase.
+
+    The last word of a part is a prefix. Quoted text is an exact phrase, and
+    commas inside quotes do not split. No synonyms: only what the user wrote
+    is excluded.
+    """
+    tokens: list[ExcludeToken] = []
+    terms: set[str] = set()
+
+    def add(piece: str, is_phrase: bool) -> None:
+        body = normalize_text(piece).rstrip(PREFIX_WILDCARD).strip()
+        if not _has_word_character(body):
+            return
+        explicit_prefix = re.search(r"\*\s*$", piece) is not None
+        term = body if is_phrase and not explicit_prefix else body + PREFIX_WILDCARD
+        if term not in terms:
+            terms.add(term)
+            tokens.append(ExcludeToken(body, is_phrase, compile_term(term)))
+
+    for index, part in enumerate(FREE_TEXT_QUOTES.split(text or "")):
+        if index % 2 == 1:
+            add(part, True)
+        else:
+            for piece in part.split(","):
+                add(piece, False)
+    return tokens
 
 
 def match_exclude(tokens: Sequence[ExcludeToken], normalized_texts: Sequence[str]) -> bool:

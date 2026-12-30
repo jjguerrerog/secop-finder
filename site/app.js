@@ -545,7 +545,7 @@
       parts.push(text);
     }
     if (excludeQuery.tokens.length) {
-      parts.push("Excluir palabras: «" + f.exclude.trim() + "», en título y descripción, sin sinónimos (ocultó " +
+      parts.push("Excluir palabras: «" + f.exclude.trim() + "» (separadas por comas), en título y descripción, sin sinónimos (ocultó " +
         plural(excludedCount, "proceso", "procesos") + ")");
     }
     if (f.deadlineStatus.length !== Object.keys(STATUS_ORDER).length) {

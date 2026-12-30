@@ -29,7 +29,7 @@ La página no funciona abriendo `index.html` con doble clic, porque el navegador
 
 ## Actualización diaria
 
-El workflow `refresh.yml` ("Actualización diaria y publicación en Pages") corre todos los días a las 09:17 UTC (4:17 a. m. en Colombia). GitHub puede atrasar las ejecuciones programadas unos minutos o más. En orden: pruebas, descarga y pipeline completo, comprobaciones y publicación de la carpeta `site/` en GitHub Pages. Los datos no se guardan en git.
+El workflow `refresh.yml` ("Actualización diaria y publicación en Pages") corre una vez al día. GitHub atrasa las ejecuciones programadas, a veces varias horas, así que no hay una hora fija. En orden: pruebas, descarga y pipeline completo, comprobaciones y publicación de la carpeta `site/` en GitHub Pages. Los datos no se guardan en git.
 
 ### Ejecutarla a mano
 
@@ -67,7 +67,7 @@ Las búsquedas guardadas están en `config/searches.yml` (SPEC sección 4). No h
 1. En GitHub, abra `config/searches.yml` y presione el lápiz (Edit), o edítelo en el computador.
 2. Cambie las palabras de `include`, `exclude` o `ignore_phrases` de una búsqueda, o agregue un bloque nuevo con su `id`, `name` e `include`. Un `*` al final vale como comienzo de palabra: `hidrolog*` encuentra "hidrología" e "hidrológico". No importan tildes ni mayúsculas.
 3. Guarde el cambio en la rama `main` (commit). Las pruebas no dependen de estas palabras.
-4. Para verlo publicado sin esperar a la noche, ejecute la actualización a mano (ver arriba). Para probar antes sin publicar, ejecute el workflow "Corrida completa del pipeline (manual)": compara los resultados con `config/baselines/searches-v0.4.yml` y deja el reporte en el resumen de la ejecución.
+4. Para verlo publicado sin esperar a la siguiente actualización diaria, ejecute la actualización a mano (ver arriba). Para probar antes sin publicar, ejecute el workflow "Corrida completa del pipeline (manual)": compara los resultados con `config/baselines/searches-v0.4.yml` y deja el reporte en el resumen de la ejecución.
 
 Si el archivo tiene un error (por ejemplo, una palabra en dos grupos de sinónimos), las pruebas o el pipeline fallan y la página sigue con la versión anterior.
 

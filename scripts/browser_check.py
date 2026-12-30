@@ -283,7 +283,8 @@ def scenarios(expected: Expected, today: str) -> list[tuple[str, dict[str, Any]]
     for word in ("construccion", "construcción", "CONSTRUCCIÓN", "construcción (tilde combinada)"):
         items.append((f"excluir: {word}", {"exclude": word.split(" (")[0]}))
     items.append(("excluir: construccion, en la primera búsqueda guardada", {"saved": first, "exclude": "construccion"}))
-    items.append(("excluir: dos palabras (construccion interventoria)", {"exclude": "construccion interventoria"}))
+    items.append(("excluir: dos palabras (construccion, interventoria)", {"exclude": "construccion, interventoria"}))
+    items.append(("excluir: frase sin comillas (construcción de vías)", {"exclude": "construcción de vías"}))
     items.append(("excluir: frase \"agua potable\"", {"exclude": "\"agua potable\""}))
     items.append(("texto y exclusión iguales: acueducto", {"text": "acueducto", "exclude": "acueducto"}))
     items.append(("excluir solo lo escrito: texto deslizamientos, excluir deslizamientos", {"text": "deslizamientos", "exclude": "deslizamientos"}))

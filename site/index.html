@@ -28,7 +28,7 @@
         <div class="download-menu" id="download-menu">
           <button type="button" class="button button-compact" id="download-toggle" aria-expanded="false" aria-controls="download-panel" hidden>Descargar</button>
           <div class="download-panel" id="download-panel" role="region" aria-labelledby="download-toggle" hidden>
-            <p class="download-label">Base completa, generada cada noche</p>
+            <p class="download-label">Base completa, generada una vez al día</p>
             <p class="download-links">
               <a class="button" href="data/processes.xlsx" download>Excel (.xlsx)</a>
               <a class="button" href="data/processes.csv" download>CSV</a>
@@ -73,7 +73,7 @@
           <div class="field field-exclude">
             <label for="exclude">Excluir palabras</label>
             <input type="search" id="exclude" name="exclude" autocomplete="off" spellcheck="false" aria-describedby="exclude-help">
-            <p id="exclude-help" class="help">Oculta los procesos que tengan alguna de estas palabras en el título o la descripción. Sin sinónimos.</p>
+            <p id="exclude-help" class="help">Separe con comas. Ejemplo: construcción de vías, interventoría. Mira título y descripción, sin sinónimos.</p>
           </div>
 
           <div class="panel-grid">

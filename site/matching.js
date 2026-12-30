@@ -357,16 +357,28 @@
   // --- Excluir palabras (SPEC sección 6) -------------------------------------
 
   /**
-   * Palabras y frases por excluir: se dividen igual que el texto libre, pero
-   * sin sinónimos, para ocultar solo lo que el usuario escribió.
-   * Devuelve {tokens: [{text, isPhrase, pattern}]}.
+   * Partes por excluir, separadas por comas: cada una es una palabra o una
+   * frase completa, y su última palabra vale como prefijo. Lo que va entre
+   * comillas es una frase exacta y sus comas no separan. Sin sinónimos, para
+   * ocultar solo lo que el usuario escribió.
+   * Devuelve {tokens: [{text, isPhrase, pattern}]}; isPhrase: iba entre comillas.
    */
   function parseExcludeText(text) {
-    return {
-      tokens: splitFreeText(text, []).map(function (token) {
-        return { text: token.text, isPhrase: token.isPhrase, pattern: compileTerm(token.term) };
-      }),
+    const tokens = [];
+    const terms = new Set();
+    const add = function (piece, isPhrase) {
+      const body = normalizeText(piece).replace(/\*+$/, "").trim();
+      if (!hasWordCharacter(body)) return;
+      const term = isPhrase && !/\*\s*$/.test(piece) ? body : body + PREFIX_WILDCARD;
+      if (terms.has(term)) return;
+      terms.add(term);
+      tokens.push({ text: body, isPhrase: isPhrase, pattern: compileTerm(term) });
     };
+    String(text || "").split(QUOTES).forEach(function (part, index) {
+      if (index % 2 === 1) add(part, true);
+      else part.split(",").forEach(function (piece) { add(piece, false); });
+    });
+    return { tokens: tokens };
   }
 
   /** true si aparece alguna palabra o frase; `texts`: título y descripción normalizados. */

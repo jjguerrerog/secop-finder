@@ -1,5 +1,5 @@
 {
-  "description": "Casos del texto libre de la página (SPEC sección 6). Los usan las pruebas de Python (pytest) y las de JavaScript (Node). Trae sus propios procesos y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso da la consulta, si se incluyen sinónimos (por defecto sí), los procesos que deben aparecer y las palabras que agregan los sinónimos para cada palabra o frase. exclude_cases prueba «Excluir palabras»: la exclusión mira solo título y descripción, sin sinónimos; cada caso da el texto libre (por defecto vacío), la exclusión y los procesos que quedan.",
+  "description": "Casos del texto libre de la página (SPEC sección 6). Los usan las pruebas de Python (pytest) y las de JavaScript (Node). Trae sus propios procesos y sinónimos de ejemplo y no depende de config/searches.yml. Cada caso da la consulta, si se incluyen sinónimos (por defecto sí), los procesos que deben aparecer y las palabras que agregan los sinónimos para cada palabra o frase. exclude_cases prueba «Excluir palabras»: la exclusión se separa por comas y mira solo título y descripción, sin sinónimos; cada caso da el texto libre (por defecto vacío), la exclusión y los procesos que quedan.",
   "synonyms": [
     ["movimiento en masa", "movimientos en masa", "remocion en masa", "deslizamiento*"],
     ["ptap", "planta de tratamiento de agua potable"]
@@ -15,7 +15,9 @@
     {"id": "p8", "title": "Diagnóstico del subacueducto", "description": "", "entity": "Municipio X", "reference": "MC-200-2026"},
     {"id": "p9", "title": "Obras de CONSTRUCCIONES menores", "description": "Mejoramiento de vivienda", "entity": "Municipio de Paipa", "reference": "MC-300-2026"},
     {"id": "p10", "title": "Suministro de agua en bloque", "description": "", "entity": "Secretaría de Construcción", "reference": "SA-400-2026"},
-    {"id": "p11", "title": "Interventoría vial", "description": "Seguimiento técnico", "entity": "Gobernación del Meta", "reference": "CONSTRUCCION-01"}
+    {"id": "p11", "title": "Interventoría vial", "description": "Seguimiento técnico", "entity": "Gobernación del Meta", "reference": "CONSTRUCCION-01"},
+    {"id": "p12", "title": "Construcción de vías terciarias", "description": "Placa huella, cunetas y filtros", "entity": "Municipio de Sora", "reference": "LP-500-2026"},
+    {"id": "p13", "title": "Diseño de vías urbanas", "description": "Cunetas y andenes", "entity": "Municipio de Tota", "reference": "CM-600-2026"}
   ],
   "cases": [
     {"name": "a word is a prefix, case and accents ignored", "query": "acued", "expected": ["p1", "p6"], "added": {"acued": []}},
@@ -36,31 +38,42 @@
     {"name": "synonyms apply to each word of a longer text", "query": "ptap chia", "expected": ["p5"], "added": {"ptap": ["planta de tratamiento de agua potable"], "chia": []}},
     {"name": "a partial word does not belong to a group", "query": "desliz", "expected": ["p3"], "added": {"desliz": []}},
     {"name": "quoted text in a group brings the group", "query": "\"movimiento en masa\"", "expected": ["p2", "p3", "p7"], "added": {"movimiento en masa": ["movimientos en masa", "remocion en masa", "deslizamiento*"]}},
-    {"name": "empty text matches everything", "query": "   ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"], "added": {}},
-    {"name": "signs alone are ignored", "query": "- ; \"\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"], "added": {}},
+    {"name": "empty text matches everything", "query": "   ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"], "added": {}},
+    {"name": "signs alone are ignored", "query": "- ; \"\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"], "added": {}},
     {"name": "no match", "query": "hidrologia", "expected": [], "added": {"hidrologia": []}},
     {"name": "repeated words count once", "query": "acueducto ACUEDUCTO", "expected": ["p1", "p6"], "added": {"acueducto": []}},
     {"name": "typographic quotes work as quotes", "query": "“agua potable”", "expected": ["p5"], "added": {"agua potable": []}}
   ],
   "exclude_cases": [
-    {"name": "exclusion hides a word in title or description, as a prefix", "exclude": "construccion", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: with accent", "exclude": "construcción", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: upper case with accent", "exclude": "CONSTRUCCIÓN", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: accent written as a combining character", "exclude": "construccio\u0301n", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: two words, one is enough", "exclude": "construccion papeleria", "expected": ["p2", "p3", "p4", "p5", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: a partial word is a prefix", "exclude": "constru", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11"]},
-    {"name": "exclusion: quoted text is an exact phrase", "exclude": "\"agua potable\"", "expected": ["p1", "p2", "p3", "p4", "p6", "p7", "p8", "p9", "p10", "p11"]},
-    {"name": "exclusion: the same words without quotes hide each word", "exclude": "agua potable", "expected": ["p1", "p2", "p3", "p4", "p6", "p7", "p8", "p9", "p11"]},
-    {"name": "exclusion: quoted phrase needs whole words", "exclude": "\"planta de trata\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
-    {"name": "exclusion: a word only in the entity does not hide", "exclude": "raquira", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
-    {"name": "exclusion: a word only in the reference does not hide", "exclude": "cma-007", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
+    {"name": "exclusion hides a word in title or description, as a prefix", "exclude": "construccion", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: with accent", "exclude": "construcción", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: upper case with accent", "exclude": "CONSTRUCCIÓN", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: accent written as a combining character", "exclude": "construccio\u0301n", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: two parts separated by a comma, one is enough", "exclude": "construccion, papeleria", "expected": ["p2", "p3", "p4", "p5", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: a partial word is a prefix", "exclude": "constru", "expected": ["p2", "p3", "p4", "p5", "p6", "p7", "p8", "p10", "p11", "p13"]},
+    {"name": "exclusion: quoted text is an exact phrase", "exclude": "\"agua potable\"", "expected": ["p1", "p2", "p3", "p4", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: the same words without quotes are also a phrase", "exclude": "agua potable", "expected": ["p1", "p2", "p3", "p4", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: quoted phrase needs whole words", "exclude": "\"planta de trata\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: a word only in the entity does not hide", "exclude": "raquira", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: a word only in the reference does not hide", "exclude": "cma-007", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
     {"name": "exclusion: same word in free text and exclusion, exclusion wins", "query": "acueducto", "exclude": "acueducto", "expected": []},
     {"name": "exclusion combines with the free text", "query": "acueducto", "exclude": "veredal", "expected": ["p6"]},
-    {"name": "exclusion: no synonyms, only the written word", "exclude": "deslizamientos", "expected": ["p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
+    {"name": "exclusion: no synonyms, only the written word", "exclude": "deslizamientos", "expected": ["p1", "p2", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
     {"name": "exclusion: free text brings synonyms, exclusion hides only the written word", "query": "deslizamientos", "exclude": "deslizamientos", "expected": ["p2", "p7"]},
-    {"name": "exclusion: a quoted group member hides only that phrase", "exclude": "\"movimientos en masa\"", "expected": ["p1", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
-    {"name": "exclusion: unquoted, a group member is split into words", "exclude": "movimientos en masa", "expected": ["p1", "p4", "p5", "p6", "p8", "p9", "p11"]},
-    {"name": "exclusion: empty hides nothing", "exclude": "   ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
-    {"name": "exclusion: signs alone are ignored", "exclude": "- ; \"\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]}
+    {"name": "exclusion: a quoted group member hides only that phrase", "exclude": "\"movimientos en masa\"", "expected": ["p1", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: unquoted, a group member is one phrase, without its synonyms", "exclude": "movimientos en masa", "expected": ["p1", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: empty hides nothing", "exclude": "   ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: an unquoted phrase hides the phrase, not each word", "exclude": "construcción de vías", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p13"]},
+    {"name": "exclusion: a phrase and a word", "exclude": "construcción de vías, interventoría", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p8", "p9", "p10", "p13"]},
+    {"name": "exclusion: the last word of a phrase is a prefix", "exclude": "construccion de vi", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p13"]},
+    {"name": "exclusion: only the last word of a phrase is a prefix", "exclude": "constru de vias", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: spaces inside a phrase are collapsed", "exclude": "  CONSTRUCCIÓN   de  vias  ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p13"]},
+    {"name": "exclusion: a comma inside quotes does not split", "exclude": "\"placa huella, cunetas\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p13"]},
+    {"name": "exclusion: the same text without quotes splits at the comma", "exclude": "placa huella, cunetas", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11"]},
+    {"name": "exclusion: repeated commas and extra spaces", "exclude": " , ,, papelería ,  , interventoría,,", "expected": ["p1", "p2", "p3", "p4", "p5", "p8", "p9", "p10", "p12", "p13"]},
+    {"name": "exclusion: only commas hide nothing", "exclude": " , ,, ", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: a quoted phrase and a word", "exclude": "\"agua potable\", papelería", "expected": ["p1", "p2", "p3", "p4", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]},
+    {"name": "exclusion: typographic quotes, comma inside", "exclude": "“placa huella, cunetas”", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p13"]},
+    {"name": "exclusion: signs alone are ignored", "exclude": "- ; \"\"", "expected": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p13"]}
   ]
 }

@@ -8,7 +8,7 @@ name: Actualización diaria y publicación en Pages
 
 on:
   schedule:
-    # 09:17 UTC = 4:17 a. m. en Colombia. GitHub puede atrasar las ejecuciones programadas.
+    # Una vez al día. GitHub atrasa las ejecuciones programadas, a veces varias horas.
     - cron: "17 9 * * *"
   workflow_dispatch:
 
@@ -32,14 +32,14 @@ jobs:
     env:
       PYTHONPATH: src
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Leer la dirección de la página publicada
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Crear entorno secop con micromamba
-        uses: mamba-org/setup-micromamba@v2
+        uses: mamba-org/setup-micromamba@v3
         with:
           environment-file: environment.yml
           cache-environment: true
@@ -78,7 +78,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Subir site/ como artefacto de Pages
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site/
 
@@ -95,4 +95,4 @@ jobs:
     steps:
       - name: Publicar en GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
