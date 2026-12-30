@@ -721,6 +721,20 @@ input[type="search"] {
   display: none;
 }
 
+.live-note {
+  border: 2px solid var(--accent);
+}
+
+#live-progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+#live-status {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
 /* Ventanas: formulario de búsquedas, enlace y YAML */
 
 .dialog {
@@ -1009,6 +1023,14 @@ textarea {
 .document-meta {
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+.empty > p {
+  margin: 0 0 10px;
 }
 
 .empty {

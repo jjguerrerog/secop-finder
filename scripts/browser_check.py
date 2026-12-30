@@ -565,7 +565,7 @@ def check_keyboard(page: Page) -> dict[str, Any]:
     menu_closed = page.locator("#download-panel").is_hidden()
     unlabeled = page.evaluate(
         """Array.from(document.querySelectorAll('input, select, textarea'))
-             .filter(e => e.type !== 'hidden' && !(e.labels && e.labels.length) && !e.getAttribute('aria-label'))
+             .filter(e => e.type !== 'hidden' && !(e.labels && e.labels.length) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby'))
              .map(e => e.id || e.name)"""
     )
     clear_filters(page)

@@ -82,6 +82,7 @@
               <div class="search-row">
                 <select id="saved-search" name="saved_search"></select>
                 <button type="button" class="button button-secondary" id="create-search">Crear búsqueda</button>
+                <button type="button" class="button button-secondary open-live">Buscar en todo el SECOP</button>
               </div>
             </div>
 
@@ -161,8 +162,19 @@
     <p class="notice notice-warning" id="link-problem" role="status" hidden></p>
     <p class="notice notice-warning" id="store-problem" role="status" hidden></p>
 
+    <div class="search-note live-note" id="live-note" hidden>
+      <p id="live-note-text" aria-live="polite"></p>
+      <p class="note-actions">
+        <button type="button" class="button button-compact" id="live-back">Volver a la base</button>
+        <button type="button" class="button button-secondary button-compact open-live">Consultar de nuevo</button>
+      </p>
+    </div>
+
     <div class="search-note" id="search-note" hidden>
       <p id="search-note-text" aria-live="polite"></p>
+      <p class="note-actions" id="search-live">
+        <button type="button" class="button button-compact open-live">Buscar en todo el SECOP</button>
+      </p>
       <p class="note-actions" id="own-actions">
         <button type="button" class="button button-secondary button-compact" id="edit-search">Editar</button>
         <button type="button" class="button button-secondary button-compact" id="duplicate-search">Duplicar</button>
@@ -177,13 +189,18 @@
     <section aria-labelledby="results-title" id="results" tabindex="-1">
       <h2 id="results-title" class="visually-hidden">Resultados</h2>
       <ol class="result-list" id="result-list"></ol>
-      <p class="empty" id="empty-results" hidden>Ningún proceso cumple los filtros. Pruebe con menos palabras o use «Limpiar filtros».</p>
+      <div class="empty" id="empty-results" hidden>
+        <p>Ningún proceso cumple los filtros. Pruebe con menos palabras o use «Limpiar filtros».</p>
+        <button type="button" class="button open-live" id="empty-live">Buscar en todo el SECOP</button>
+      </div>
       <div class="more-results">
         <button type="button" class="button" id="show-more" hidden>Mostrar más</button>
       </div>
     </section>
 
     <section class="portal-box" id="portal-box" aria-label="Portal del SECOP II" hidden>
+      <button type="button" class="button button-secondary open-live">Buscar en todo el SECOP</button>
+      <p class="help">La base trae los procesos vigentes y el histórico de las búsquedas guardadas. Este botón consulta en vivo los demás.</p>
       <a class="button button-secondary" id="portal-link" target="_blank" rel="noopener noreferrer">Buscar lo más reciente en el portal</a>
       <p class="help">Los datos abiertos llegan con unos días de atraso respecto al portal del SECOP II. Para lo publicado en los últimos días, busque en el portal.</p>
       <p class="notice notice-warning" id="link-warning" hidden></p>
@@ -249,6 +266,25 @@
     </form>
   </dialog>
 
+  <dialog class="dialog" id="live-dialog" aria-labelledby="live-dialog-title">
+    <form id="live-form" novalidate>
+      <h2 id="live-dialog-title">Buscar en todo el SECOP</h2>
+      <p id="live-what"></p>
+      <div class="field">
+        <label for="live-since">Publicados desde</label>
+        <input type="date" id="live-since" required>
+      </div>
+      <label class="check"><input type="checkbox" id="live-excluded"> <span id="live-excluded-text"></span></label>
+      <p class="help">Consulta en vivo los datos abiertos de datos.gov.co y trae máximo 1.000 filas, las publicadas más recientemente. Puede tardar hasta un minuto y usa datos de su conexión.</p>
+      <progress id="live-progress" max="1" value="0" aria-label="Avance de la consulta" hidden></progress>
+      <p id="live-status" aria-live="polite"></p>
+      <p class="dialog-actions">
+        <button type="submit" class="button button-primary" id="live-start">Buscar</button>
+        <button type="button" class="button button-secondary" id="live-cancel">Cancelar</button>
+      </p>
+    </form>
+  </dialog>
+
   <dialog class="dialog" id="text-dialog" aria-labelledby="text-dialog-title">
     <h2 id="text-dialog-title"></h2>
     <p class="help" id="text-dialog-help"></p>
@@ -263,6 +299,7 @@
   <script src="matching.js"></script>
   <script src="excel.js"></script>
   <script src="my-searches.js"></script>
+  <script src="live-search.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

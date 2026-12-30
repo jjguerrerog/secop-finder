@@ -27,6 +27,14 @@ micromamba run -r D:\micromamba -n secop python -m http.server 8000 --directory 
 
 La página no funciona abriendo `index.html` con doble clic, porque el navegador no deja leer los datos desde un archivo local.
 
+## Mis búsquedas, Compartir y Buscar en todo el SECOP
+
+- **Crear búsqueda** guarda búsquedas propias en el navegador de cada persona; no cambian las del repositorio ni se envían a ningún servidor. Se pueden editar, duplicar, borrar y exportar como YAML.
+- **Compartir** genera un enlace con los filtros y, si es una búsqueda propia, con su definición. Quien lo abre decide si la guarda.
+- **Buscar en todo el SECOP** consulta en vivo la API de datos.gov.co, con máximo 1.000 filas. La base diaria trae los procesos vigentes y el histórico de las búsquedas guardadas; esta consulta sirve para lo demás.
+
+Para agregar una búsqueda exportada a las de la página, pegue sus bloques en `config/searches.yml`, como indica el mismo archivo.
+
 ## Actualización diaria
 
 El workflow `refresh.yml` ("Actualización diaria y publicación en Pages") corre una vez al día. GitHub atrasa las ejecuciones programadas, a veces varias horas, así que no hay una hora fija. En orden: pruebas, descarga y pipeline completo, comprobaciones y publicación de la carpeta `site/` en GitHub Pages. Los datos no se guardan en git.
@@ -84,6 +92,8 @@ La prueba en navegador real (`scripts/browser_check.py`) usa Microsoft Edge con 
 set PYTHONPATH=src
 micromamba run -r D:\micromamba -n secop python scripts/browser_check.py --output %TEMP%\resultados-navegador.json
 ```
+
+`scripts/browser_check_searches.py` y `scripts/browser_check_live.py` prueban igual, con `--width 360` o `--width 1280`, las búsquedas propias, los enlaces y la consulta en vivo con una API simulada. `node scripts/compare_live.mjs --since AAAA-MM-DD` compara la consulta en vivo real con la base de `site/data/`.
 
 Para la página pública, descargue antes sus cinco archivos de datos a una carpeta y agregue `--url https://jjguerrerog.github.io/secop-finder/ --data-dir <carpeta> --network --prefix task-05-public`.
 

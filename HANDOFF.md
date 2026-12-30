@@ -6,15 +6,20 @@ Actualizado: 2026-12-30, tarde (hora de Colombia) · Tarea: 6, versión 0.6, Mis
 
 - El usuario aprobó la tarea 5 el 2026-12-29, después de probar la página en su celular. No ha probado la página pública en un PC.
 - Tarea 6, parte A: exclusión separada por comas (Python, JavaScript y casos comunes), README sin hora fija y acciones de GitHub con Node.js 24. Publicada (ejecución 52841351297).
-- Parte B: Mis búsquedas y Compartir (`site/my-searches.js`, `tests/js/my-searches.test.mjs`, `tests/test_my_searches.py`). Probada en Edge a 360 y 1280 px con el servidor local; todavía sin publicar.
+- Parte B: Mis búsquedas y Compartir (`site/my-searches.js`, `tests/js/my-searches.test.mjs`, `tests/test_my_searches.py`). Probada en Edge a 360 y 1280 px con el servidor local.
+- Parte C: Buscar en todo el SECOP (`site/live-search.js`, `tests/fixtures/live_cases.json`, `tests/test_live_cases.py`, `tests/js/live-search.test.mjs`). Probada con API simulada y con consultas reales.
 
 ## En curso
 
-Parte C: `site/live-search.js` (consultas a la API y limpieza) y su interfaz en `site/app.js`.
+Publicación final con `refresh.yml` y reporte `docs/reports/task-06.md`.
 
 ## Siguiente paso
 
-Terminar la parte C de `docs/tasks/task-06.md`, publicar con `refresh.yml` y escribir `docs/reports/task-06.md`.
+```bat
+gh run list --workflow refresh.yml --limit 3
+```
+
+Si terminó bien, una sola carga de la página pública con una consulta en vivo, y el reporte.
 
 ## Decisiones
 

@@ -88,8 +88,10 @@ def check_width(browser: Browser, url: str, width: int, image) -> dict[str, Any]
     r["preview_terms"] = page.locator("#preview-terms li").all_inner_texts()
     r["overflow_form"] = page.evaluate("(() => { const d = document.getElementById('search-dialog'); return d.scrollWidth - d.clientWidth; })()")
     if image:
+        fill_form(page, name="Puentes y viaductos")
         page.evaluate("document.getElementById('search-dialog').scrollTop = 0")
         page.screenshot(path=str(image(f"form-{width}")))
+        fill_form(page, name=SCRIPT_NAME)
     fill_form(page, synonyms="puente*, pontón\npuente, pasarela")
     r["two_groups_not_saved"] = not submit(page)
     r["two_groups_message"] = page.inner_text("#error-synonyms")
@@ -100,9 +102,6 @@ def check_width(browser: Browser, url: str, width: int, image) -> dict[str, Any]
     r["filtered"] = 0 < created_count < base
     r["name_shown_as_text"] = SCRIPT_NAME in page.inner_text("#search-note-text") and page.evaluate("window.hacked === undefined")
     r["overflow_in_use"] = horizontal_overflow(page)
-    if image:
-        page.evaluate("window.scrollTo(0, 0)")
-        page.screenshot(path=str(image(f"own-{width}")))
 
     page.click("#duplicate-search")
     duplicate_name = page.input_value("#search-name")
@@ -111,6 +110,10 @@ def check_width(browser: Browser, url: str, width: int, image) -> dict[str, Any]
     page.click("#edit-search")
     fill_form(page, name="Solo puentes")
     r["edited"] = submit(page) and options(page) == [SCRIPT_NAME, "Solo puentes"]
+    if image:
+        page.locator("#search-note").scroll_into_view_if_needed()
+        page.evaluate("document.getElementById('search-note').scrollIntoView({block: 'center'})")
+        page.screenshot(path=str(image(f"own-{width}")))
     page.click("#edit-search")
     fill_form(page, name=SCRIPT_NAME.upper())
     r["repeated_name_not_saved"] = not submit(page) and "Ya hay una búsqueda" in page.inner_text("#error-name")

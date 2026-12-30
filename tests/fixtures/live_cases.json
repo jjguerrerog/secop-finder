@@ -1,0 +1,2346 @@
+{
+ "description": "Casos de limpieza, deduplicación, estado y enlaces de «Buscar en todo el SECOP» (SPEC secciones 5 y 6). Los usan pytest (src/secop/transform.py) y Node (site/live-search.js). Cada fila es una de tests/fixtures/secop_rows.json, por su id_del_proceso, con los campos de «set» cambiados. «expected» da los campos que importan de cada proceso, en orden. Además, las dos versiones se comparan completas sobre todas las filas del archivo (all_rows_expected).",
+ "now": "2026-12-22T06:00:00",
+ "known_phases": [
+  "Manifestación de interés (Menor Cuantía)"
+ ],
+ "record_types": {
+  "information_request": [
+   "Solicitud de información a los Proveedores"
+  ],
+  "undetermined": [
+   "Subasta de prueba"
+  ]
+ },
+ "synonyms": [
+  [
+   "puente*",
+   "viaducto*"
+  ]
+ ],
+ "searches": [
+  {
+   "id": "bridges",
+   "name": "Puentes",
+   "include": [
+    "puente"
+   ],
+   "ignore_phrases": [],
+   "exclude": [
+    "puente grúa"
+   ]
+  }
+ ],
+ "cases": [
+  {
+   "name": "the most recent last publication wins, whatever the order",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "fecha_de_ultima_publicaci": "2026-12-20T10:00:00.000",
+      "fase": "Fase B"
+     }
+    },
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_proceso": "CO1.REQ.1",
+      "fecha_de_ultima_publicaci": "2026-12-19T10:00:00.000",
+      "fase": "Fase A"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "process_id": "CO1.BDOS.11321133",
+     "phase": "Fase B",
+     "last_published_at": "2026-12-20T10:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "name": "ties: publication date, then the number at the end of the id",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_proceso": "CO1.REQ.9",
+      "fase": "Fase 9"
+     }
+    },
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_proceso": "CO1.REQ.10",
+      "fase": "Fase 10"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "phase": "Fase 10"
+    }
+   ]
+  },
+  {
+   "name": "without a portfolio id, the process id is used",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_portafolio": null
+     }
+    },
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_portafolio": "No Definido",
+      "id_del_proceso": "CO1.REQ.77"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "process_id": "CO1.REQ.11515151"
+    },
+    {
+     "process_id": "CO1.REQ.77"
+    }
+   ]
+  },
+  {
+   "name": "rows without any id are dropped",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_portafolio": null,
+      "id_del_proceso": null
+     }
+    }
+   ],
+   "expected": []
+  },
+  {
+   "name": "status: published with a future deadline is open",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "estado_del_procedimiento": "Publicado",
+      "fecha_de_recepcion_de": "2026-12-22T06:00:01.000"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "deadline_status": "open"
+    }
+   ]
+  },
+  {
+   "name": "status: the exact deadline is already closed",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "estado_del_procedimiento": "Publicado",
+      "fecha_de_recepcion_de": "2026-12-22T06:00:00.000"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "deadline_status": "closed"
+    }
+   ]
+  },
+  {
+   "name": "status: published without deadline",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "estado_del_procedimiento": "Publicado",
+      "fecha_de_recepcion_de": null
+     }
+    }
+   ],
+   "expected": [
+    {
+     "deadline_status": "no_deadline",
+     "deadline_at": null
+    }
+   ]
+  },
+  {
+   "name": "status: cancelled with a future deadline is closed",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "estado_del_procedimiento": "Cancelado",
+      "fecha_de_recepcion_de": "2027-01-22T06:00:00.000"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "deadline_status": "closed"
+    }
+   ]
+  },
+  {
+   "name": "filler values and zero amounts are empty; no modality has its label",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "precio_base": "0",
+      "valor_total_adjudicacion": "1500.50",
+      "nombre_del_proveedor": "No Adjudicado",
+      "tipo_de_contrato": "  NO DEFINIDO ",
+      "modalidad_de_contratacion": "No Definido",
+      "categorias_adicionales": "V1.80101500,v1.80101500, V1.72141000"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "base_price": null,
+     "awarded_value": 1500.5,
+     "awarded_supplier": null,
+     "contract_type": null,
+     "modality": "Sin modalidad informada",
+     "record_type": "undetermined"
+    }
+   ]
+  },
+  {
+   "name": "invalid dates and numbers are empty",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "fecha_de_recepcion_de": "2026-02-30T00:00:00",
+      "precio_base": "abc",
+      "fecha_de_publicacion_del": "ayer"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "deadline_at": null,
+     "base_price": null,
+     "published_at": null
+    }
+   ]
+  },
+  {
+   "name": "record type from the modality lists",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "modalidad_de_contratacion": "SOLICITUD de informacion a los proveedores"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "record_type": "information_request"
+    }
+   ]
+  },
+  {
+   "name": "phase suffixes are removed only for known phases, nested ones too",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "fase": "Presentación de oferta",
+      "referencia_del_proceso": "X-1 (26) (Manifestación de interés (Menor Cuantía)) (Presentación de oferta)",
+      "nombre_del_procedimiento": "Obra (tramo 1) (PRESENTACION DE OFERTA)"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "reference": "X-1 (26)",
+     "title": "Obra (tramo 1)"
+    }
+   ]
+  },
+  {
+   "name": "a phase seen in another row also counts",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "fase": null,
+      "referencia_del_proceso": "X-2 (Fase rara)"
+     }
+    },
+    {
+     "id": "CO1.REQ.11475430",
+     "set": {
+      "fase": "Fase rara"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "process_id": "CO1.BDOS.11321133",
+     "reference": "X-2"
+    },
+    {}
+   ]
+  },
+  {
+   "name": "the login page is not a link; another phase of the same process gives it",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "id_del_proceso": "CO1.REQ.99999999",
+      "fecha_de_ultima_publicaci": "2026-12-21T00:00:00",
+      "urlproceso": {
+       "url": "https://community.secop.gov.co/STS/Users/Login/Index"
+      }
+     }
+    },
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "urlproceso": {
+       "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.1"
+      }
+     }
+    }
+   ],
+   "expected": [
+    {
+     "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.1",
+     "url_type": "other_phase"
+    }
+   ]
+  },
+  {
+   "name": "links outside secop.gov.co are dropped",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "urlproceso": {
+       "url": "https://secop.gov.co.example.com/x"
+      }
+     }
+    }
+   ],
+   "expected": [
+    {
+     "url": null,
+     "url_type": "none"
+    }
+   ]
+  },
+  {
+   "name": "searches run on the cleaned title, with synonyms and exclusions",
+   "rows": [
+    {
+     "id": "CO1.REQ.11515151",
+     "set": {
+      "nombre_del_procedimiento": "Obras en el PUENTE",
+      "descripci_n_del_procedimiento": "x"
+     }
+    },
+    {
+     "id": "CO1.REQ.11475430",
+     "set": {
+      "nombre_del_procedimiento": "Viaductos",
+      "descripci_n_del_procedimiento": "puente grúa"
+     }
+    }
+   ],
+   "expected": [
+    {
+     "matched_searches": [
+      "bridges"
+     ]
+    },
+    {
+     "matched_searches": []
+    }
+   ]
+  }
+ ],
+ "all_rows_expected": [
+  {
+   "process_id": "CO1.BDOS.11279010",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE UBATE",
+   "entity_tax_id": "899999281",
+   "department": "Cundinamarca",
+   "city": "Villa De San Diego De Ubate",
+   "title": "CMA-007-2026",
+   "description": "REALIZAR LOS ESTUDIOS Y DISEÑOS PARA LA REMOCION EN MASA MANEJO Y CONTROL HIDRAULICO DEL CANAL ANTROPICO Y PARQUE LINEAL DEL RIO UBATE EN EL DESARROLLO DE LOS PROYECTOS AMBIENTALES Y LA MITIGACION DEL RIESGO DE CONFORMIDAD CON LAS METAS DEL PLAN DE DESARROLLO MUNICIPAL",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Publicado",
+   "base_price": 346112981,
+   "published_at": "2026-12-16T17:46:03-05:00",
+   "last_published_at": "2026-12-16T17:46:03-05:00",
+   "deadline_at": "2026-12-30T09:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "81101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11378610",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11013464",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE AGUSTIN CODAZZI",
+   "entity_tax_id": "800096558",
+   "department": "Cesar",
+   "city": "Agustín Codazzi",
+   "title": "INTERVENTORÍA TECNICA; ADMINISTRATIVA; AMBIENTAL Y FINANCIERA PARA EL FORTALECIMIENTO INTEGRAL DE UNIDADES PRODUCTIVAS DE MUJERES EMPRENDEDORAS Y MICROEMPRESARIAS EN EL MUNICIPIO DE AGUSTÍN CODAZZI; C",
+   "description": "INTERVENTORÍA TECNICA, ADMINISTRATIVA,\nAMBIENTAL Y FINANCIERA PARA EL FORTALECIMIENTO INTEGRAL DE\nUNIDADES PRODUCTIVAS DE MUJERES EMPRENDEDORAS Y\nMICROEMPRESARIAS EN EL MUNICIPIO DE AGUSTÍN CODAZZI, CESAR.",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Interventoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 76462987,
+   "published_at": "2026-10-21T14:39:51-05:00",
+   "last_published_at": "2026-10-21T14:39:51-05:00",
+   "deadline_at": "2026-10-28T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80101600",
+    "80111600",
+    "84111500",
+    "84111600",
+    "93141500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11098588",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11173193",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "CORMACARENA",
+   "entity_tax_id": "822000091",
+   "department": "Meta",
+   "city": "Villavicencio",
+   "title": "FORMULACIÓN DE TRES (3) DOCUMENTOS TÉCNICOS DE PLAN DE ORDENAMIENTO ECOTURISTICO EN LA JURISDICCIÓN DE LA CORPORACIÓN PARA EL DESARROLLO SOSTENIBLE DEL ÁREA DE MANEJO ESPECIAL DE LA MACARENA  CORMACAR",
+   "description": "FORMULACIÓN DE TRES (3) DOCUMENTOS TÉCNICOS DE PLAN DE ORDENAMIENTO ECOTURISTICO EN LA JURISDICCIÓN DE LA CORPORACIÓN PARA EL DESARROLLO SOSTENIBLE DEL ÁREA DE MANEJO ESPECIAL DE LA MACARENA  CORMACARENA",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Abierto",
+   "base_price": 679952575,
+   "published_at": "2026-11-23T10:17:05-05:00",
+   "last_published_at": "2026-11-23T10:17:05-05:00",
+   "deadline_at": "2026-11-26T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "70161700",
+    "77101500",
+    "77101600",
+    "82101500",
+    "93141900"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11265039",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10308215",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "CORPORACIÓN AUTÓNOMA REGIONAL DE LOS VALLES DEL SINÚ Y DEL SAN JORGE - CVS",
+   "entity_tax_id": "891000627",
+   "department": "Córdoba",
+   "city": null,
+   "title": "INTERVENTORÍA PARA EL MANTENIMIENTO DE PLANTACIONES FORESTALES NATIVAS Y DE SISTEMAS SILVOPASTORILES EN EL DEPARTAMENTO DE CÓRDOBA",
+   "description": "INTERVENTORÍA PARA EL MANTENIMIENTO DE PLANTACIONES FORESTALES NATIVAS Y DE SISTEMAS SILVOPASTORILES EN EL DEPARTAMENTO DE CÓRDOBA",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Interventoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 90760611,
+   "published_at": "2026-06-16T19:06:04-05:00",
+   "last_published_at": "2026-06-16T19:06:04-05:00",
+   "deadline_at": "2026-06-23T11:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "70151800",
+    "77101700",
+    "80101600"
+   ],
+   "awarded_supplier": "INGCARQ S.A.S.",
+   "awarded_value": 90748115,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10384291",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10339928",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "CORPORACIÓN AUTÓNOMA DEL RÍO GRANDE DE LA MAGDALENA**",
+   "entity_tax_id": "829000127",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "CONCURSO DE MERITOS ABIERTO",
+   "description": "CONTRATAR LA VALORACIÓN DE MUEBLES E INMUEBLES PROPIEDAD DE CORMAGADALENA EN EL TERRITORIO NACIONAL",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 600000000,
+   "published_at": "2026-06-24T18:07:14-05:00",
+   "last_published_at": "2026-06-24T18:07:14-05:00",
+   "deadline_at": "2026-07-02T10:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81112000",
+    "55121800",
+    "70131700",
+    "80101500",
+    "80101600",
+    "80111500",
+    "80131800",
+    "80161500",
+    "83121600",
+    "84101500",
+    "93142000"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10412705",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10107149",
+   "reference": "CMA-007-2026",
+   "record_type": "tender",
+   "entity": "CORPOCESAR",
+   "entity_tax_id": "892301483",
+   "department": "Cesar",
+   "city": null,
+   "title": "IMPLEMENTACIÓN DEL DECRETO 1553 DE 2024 A FIN DE ABORDAR LOS DESAFÍOS AMBIENTALES; SOCIALES Y ECONÓMICOS ASOCIADOS A LA GESTIÓN DEL RECURSO HÍDRICO LENTICOS Y LOTICOS; GARATIZANDO UN USO MÁS EQUITATIV",
+   "description": "IMPLEMENTACIÓN DEL DECRETO 1553 DE 2024 A FIN DE ABORDAR LOS DESAFÍOS AMBIENTALES, SOCIALES Y ECONÓMICOS ASOCIADOS A LA GESTIÓN DEL RECURSO HÍDRICO LENTICOS Y LOTICOS, GARATIZANDO UN USO MÁS EQUITATIVO Y SOSTENIBLE. EN JURISDICCION DE CORPOCESAR",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 228106417,
+   "published_at": "2026-04-07T16:59:52-05:00",
+   "last_published_at": "2026-04-07T16:59:52-05:00",
+   "deadline_at": "2026-04-09T11:30:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "77101500",
+    "77101600",
+    "77101700",
+    "77101900",
+    "77121700",
+    "80101500",
+    "80101600"
+   ],
+   "awarded_supplier": "Jose Mauricio Perez Royero",
+   "awarded_value": 228044412,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10184830",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11231610",
+   "reference": "CAR-CM-012-2026",
+   "record_type": "tender",
+   "entity": "CORPORACION AUTONOMA REGIONAL DE CUNDINAMARCA - CAR.",
+   "entity_tax_id": "899999062",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "INTERVENTORIA TÉCNICA; ADMINISTRATIVA; FINANCIERA Y AMBIENTAL PARA EJECUTAR LAS OBRAS QUE CONTRIBUYAN A LA RECUPERACIÓN; MITIGACIÓN Y CONTROL DE INUNDACIONES EN LA VEREDA GUAYMARAL; BOGOTÁ D.C. (Prese",
+   "description": "INTERVENTORIA TÉCNICA, ADMINISTRATIVA, FINANCIERA Y AMBIENTAL PARA EJECUTAR LAS OBRAS QUE CONTRIBUYAN A LA RECUPERACIÓN, MITIGACIÓN Y CONTROL DE INUNDACIONES EN LA VEREDA GUAYMARAL, BOGOTÁ D.C.",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Interventoría",
+   "phase": "Presentación de oferta",
+   "status": "Evaluación",
+   "base_price": 320418805,
+   "published_at": "2026-12-07T19:49:09-05:00",
+   "last_published_at": "2026-12-07T19:49:09-05:00",
+   "deadline_at": "2026-12-15T09:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "77101800",
+    "V180101600",
+    "V181101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11342449",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10310091",
+   "reference": "IMC018-2026",
+   "record_type": "tender",
+   "entity": "GOBERNACION DE NARIÑO",
+   "entity_tax_id": "800103923",
+   "department": "Nariño",
+   "city": "Pasto",
+   "title": "MINIMA DE ESTUDIOS HIDROLOGICOS MUESTREO DE LODOS",
+   "description": "CONSULTORÍA PARA EVALUAR LA PRESENCIA Y CONCENTRACIÓN DE CIANURO TOTAL Y CIANURO LIBRE EN LOS LODOS VERTIDOS LA QUEBRADA EL CANADÁ DEL MUNICIPIO DE SAMANIEGO EN EL DEPARTAMENTO DE NARIÑO, PARA GENERAR INFORMACIÓN TÉCNICA QUE SOPORTE LA GESTIÓN AMBIENTAL Y LA TOMA DE DECISIONES.",
+   "modality": "Mínima cuantía",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 69922640,
+   "published_at": "2026-06-02T18:18:02-05:00",
+   "last_published_at": "2026-06-02T18:18:02-05:00",
+   "deadline_at": "2026-06-05T18:50:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81151804"
+   ],
+   "awarded_supplier": "FATIMA DEL ROSARIO MEDINA CERON",
+   "awarded_value": 66426411,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10347393",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10320234",
+   "reference": "CM-AMVL-001-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE VILLA DE LEYVA//",
+   "entity_tax_id": "891801268",
+   "department": "Boyacá",
+   "city": "Villa De Leyva",
+   "title": "ESTUDIOS HIDROGEOLÓGICOS E HIDROLOGICOS PARA DETERMINAR EL POTENCIAL HÍDRICO DEL MUNICIPIO DE VILLA DE LEYVA",
+   "description": "ESTUDIOS HIDROGEOLÓGICOS E HIDROLOGICOS PARA DETERMINAR EL POTENCIAL HÍDRICO DEL MUNICIPIO DE VILLA DE LEYVA",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 436659257,
+   "published_at": "2026-06-23T15:54:51-05:00",
+   "last_published_at": "2026-06-23T15:54:51-05:00",
+   "deadline_at": "2026-06-26T18:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81151703",
+    "81151804"
+   ],
+   "awarded_supplier": "CONSORCIO SEGURIDAD HÍDRICA VILLA DE LEYVA",
+   "awarded_value": 436659000,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10406892",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10750258",
+   "reference": "INV-PUB-OAJC 032-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE FLORENCIA",
+   "entity_tax_id": "800095728",
+   "department": "Caquetá",
+   "city": "Florencia",
+   "title": "CONSULTORIA -HIDROLOGICOS",
+   "description": "CONTRATAR LA ELABORACIÓN DE LOS ESTUDIOS HIDROLÓGICO-HIDRÁULICO Y GEOTÉCNICO REQUERIDOS PARA EL MANEJO DE LAS AGUAS LLUVIAS Y LA EVALUACIÓN DE LAS CONDICIONES DE ESTABILIDAD DEL TALUD UBICADO EN EL BARRIO VILLA NATALIA DEL MUNICIPIO DE FLORENCIA",
+   "modality": "Mínima cuantía",
+   "contract_type": "Consultoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 15700000,
+   "published_at": "2026-08-27T17:01:05-05:00",
+   "last_published_at": "2026-08-27T17:01:05-05:00",
+   "deadline_at": "2026-09-02T07:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81101514",
+    "70171506",
+    "81101500"
+   ],
+   "awarded_supplier": "GeoTreinco S.A.S.",
+   "awarded_value": 13756400,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10789452",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10281666",
+   "reference": "20005526",
+   "record_type": "tender",
+   "entity": "DISTRITO ESPECIAL DE CIENCIA TECNOLOGIA E INNOVACION DE MEDELLIN",
+   "entity_tax_id": "890905211",
+   "department": "Antioquia",
+   "city": "Medellín",
+   "title": "PP-INTERVENTORÍA A LA EJECUCIÓN DE ACCIONES DE MANTENIMIENTO EN CAUCES HÍDRICOS DEL DISTRITO DE MEDELLÍN Y SUS CORREGIMIENTOS PARA LA PREVENCIÓN; MITIGACIÓN Y ATENCIÓN DE EVENTOS HIDROLÓGICOS (Present",
+   "description": "PP-INTERVENTORÍA A LA EJECUCIÓN DE ACCIONES DE MANTENIMIENTO EN CAUCES HÍDRICOS DEL DISTRITO DE MEDELLÍN Y SUS CORREGIMIENTOS PARA LA PREVENCIÓN, MITIGACIÓN Y ATENCIÓN DE EVENTOS HIDROLÓGICOS",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Interventoría",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 1233939491,
+   "published_at": "2026-06-04T18:28:47-05:00",
+   "last_published_at": "2026-06-04T18:28:47-05:00",
+   "deadline_at": "2026-06-18T10:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81101500",
+    "80101600"
+   ],
+   "awarded_supplier": "GRUPO INTECON S.A.S",
+   "awarded_value": 1141592891,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10356261",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10884553",
+   "reference": "SAM-010-2026",
+   "record_type": "tender",
+   "entity": "CORPORACIÓN AUTÓNOMA REGIONAL DE LOS VALLES DEL SINÚ Y DEL SAN JORGE - CVS",
+   "entity_tax_id": "891000627",
+   "department": "Córdoba",
+   "city": null,
+   "title": "RECUPERACIÓN AMBIENTAL Y DE LA CONECTIVIDAD ECOSISTÉMICA E HIDROLÓGICA EN UN TRAMO DEL CAÑO BUGRE-CARACAS; EN EL MUNICIPIO DE CERETÉ; DEPARTAMENTO DE CÓRDOBA",
+   "description": "RECUPERACIÓN AMBIENTAL Y DE LA CONECTIVIDAD ECOSISTÉMICA E HIDROLÓGICA EN UN TRAMO DEL CAÑO BUGRE-CARACAS, EN EL MUNICIPIO DE CERETÉ, DEPARTAMENTO DE CÓRDOBA",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Obra",
+   "phase": "Manifestación de interés (Menor Cuantía)",
+   "status": "Evaluación",
+   "base_price": 488000000,
+   "published_at": "2026-09-28T21:44:13-05:00",
+   "last_published_at": "2026-09-28T21:44:13-05:00",
+   "deadline_at": "2026-10-06T17:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "70171800",
+    "80101600",
+    "81101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10972761",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10252602",
+   "reference": "70007860",
+   "record_type": "tender",
+   "entity": "DISTRITO ESPECIAL DE CIENCIA TECNOLOGIA E INNOVACION DE MEDELLIN",
+   "entity_tax_id": "890905211",
+   "department": "Antioquia",
+   "city": "Medellín",
+   "title": "PP-Ejecución de acciones de mantenimiento en Cauces Hídricos del distrito de Medellín y sus corregimientos para la prevención; mitigación y atención de eventos hidrológicos (Fase de Selección (Present",
+   "description": "PP-Ejecución de acciones de mantenimiento en Cauces Hídricos del distrito de Medellín y sus corregimientos para la prevención, mitigación y atención de eventos hidrológicos",
+   "modality": "Licitación pública Obra Publica",
+   "contract_type": "Obra",
+   "phase": "Fase de Selección (Presentación de ofertas)",
+   "status": "Cancelado",
+   "base_price": 20654762833,
+   "published_at": "2026-06-01T17:31:52-05:00",
+   "last_published_at": "2026-06-01T17:31:52-05:00",
+   "deadline_at": "2026-06-17T09:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "72152700",
+    "72141200",
+    "81101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10342169",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11305638",
+   "reference": "CI-014-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE JERICO - ANTIOQUIA",
+   "entity_tax_id": "890981069",
+   "department": "Antioquia",
+   "city": null,
+   "title": "CONTRATO INTERADMINISTRATIVO DE MANDATO SIN REPRESENTACIÓN BAJO LA MODALIDAD DE ADMINISTRACIÓN DELEGADA DE RECURSOS PARA LA ELABORACIÓN DE LOS ESTUDIOS HIDROLÓGICOS E HIDRÁULICOS DE LAS QUEBRADAS VALL",
+   "description": "CONTRATO INTERADMINISTRATIVO DE MANDATO SIN REPRESENTACIÓN BAJO LA MODALIDAD DE ADMINISTRACIÓN DELEGADA DE RECURSOS PARA LA ELABORACIÓN DE LOS ESTUDIOS HIDROLÓGICOS E HIDRÁULICOS DE LAS QUEBRADAS VALLADARES Y LA MERCED - EL MATADERO EN EL CASCO URBANO DEL MUNICIPIO DE JERICÓ, ANTIOQUIA",
+   "modality": "Contratación Directa (con ofertas)",
+   "contract_type": "Otro",
+   "phase": "Presentación de oferta",
+   "status": "Evaluación",
+   "base_price": 134296110,
+   "published_at": "2026-12-10T16:08:52-05:00",
+   "last_published_at": "2026-12-10T16:08:52-05:00",
+   "deadline_at": "2026-12-14T17:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80101604",
+    "V181101500",
+    "V181151802",
+    "V181151804"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11351689",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.227133",
+   "reference": "MC 205-GINRED4-2017",
+   "record_type": "tender",
+   "entity": "Grupo Intendencia Regional Caribe",
+   "entity_tax_id": "806006269",
+   "department": "Bolívar",
+   "city": "Cartagena",
+   "title": "ADQUISICIÓN DE GATO HIDRÁULICO PARA EL CIOH; UNIDAD ADMINISTRATIVAMENTE ADSCRITA AL GRUPO DE INTENDENCIA REGIONAL DE DIMAR No.4",
+   "description": "ADQUISICIÓN DE GATO HIDRÁULICO PARA EL CIOH, UNIDAD ADMINISTRATIVAMENTE ADSCRITA AL GRUPO DE INTENDENCIA REGIONAL DE DIMAR No.4, DE ACUERDO A ESPECIFICACIONES TÉCNICAS",
+   "modality": "Mínima cuantía",
+   "contract_type": "Compraventa",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 1664810,
+   "published_at": "2017-10-11T10:29:45-05:00",
+   "last_published_at": "2017-10-11T10:29:45-05:00",
+   "deadline_at": "2017-10-18T11:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "24101612"
+   ],
+   "awarded_supplier": "NESTOR BRAVO  S.A.S",
+   "awarded_value": 1400000,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.227812",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.793429",
+   "reference": "PN MEPAS MIC 011 2019",
+   "record_type": "tender",
+   "entity": "MEPAS",
+   "entity_tax_id": "900807338",
+   "department": "Nariño",
+   "city": "Pasto",
+   "title": "ADQUISICION DE MOTOBOMBAS Y GUADAÑAS DENAR MEPAS",
+   "description": "ADQUISICION DE MOTOBOMBA, GUADAÑAS, KIT DE HERRAMIENTAS  MOTOSIERRA, CIZALLA, GATO HIDRÁULICO, DISPENSADOR DE BEBIDAS Y TANQUES PARA DISTRITO, ESTACIONES Y DEPENDENCIA DEL DEPARTAMENTO DE POLICÍA NARIÑO Y LA POLICÍA METROPOLITANA SAN JUAN DE PASTO.",
+   "modality": "Mínima cuantía",
+   "contract_type": "Compraventa",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 14125400,
+   "published_at": "2019-03-19T09:19:30-05:00",
+   "last_published_at": "2019-03-19T09:19:30-05:00",
+   "deadline_at": "2019-03-21T16:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "48101702",
+    "23101512",
+    "24111810",
+    "27111506",
+    "27112006",
+    "27113204",
+    "27121800",
+    "40151533",
+    "60106401"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.784802",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.765639",
+   "reference": "PN MEPAS MIC 009 2019",
+   "record_type": "tender",
+   "entity": "MEPAS",
+   "entity_tax_id": "900807338",
+   "department": "Nariño",
+   "city": "Pasto",
+   "title": "ADQUISICION DE MOTOBOMBAS Y GUADAÑAS DENAR MEPAS",
+   "description": "ADQUISICION DE MOTOBOMBA, GUADAÑAS, KIT DE HERRAMIENTAS  MOTOSIERRA, CIZALLA, GATO HIDRÁULICO, DISPENSADOR DE BEBIDAS Y TANQUES PARA DISTRITO, ESTACIONES Y DEPENDENCIA DEL DEPARTAMENTO DE POLICÍA NARIÑO Y LA POLICÍA METROPOLITANA SAN JUAN DE PASTO.",
+   "modality": "Mínima cuantía",
+   "contract_type": "Compraventa",
+   "phase": "Presentación de oferta",
+   "status": "Cancelado",
+   "base_price": 14001850,
+   "published_at": "2019-02-26T09:17:08-05:00",
+   "last_published_at": "2019-02-26T09:17:08-05:00",
+   "deadline_at": "2019-03-01T16:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "48101702",
+    "23101512",
+    "24111810",
+    "27111506",
+    "27112006",
+    "27121800",
+    "40151500",
+    "60106401"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.757144",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10626663",
+   "reference": "LP-SEM-010-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE MONTERIA",
+   "entity_tax_id": "800096734",
+   "department": "Córdoba",
+   "city": "Montería",
+   "title": "IMPLEMENTACIÓN DE ACCIONES DE AMPLIACIÓN AL PROGRAMA DE ALIMENTACIÓN ESCOLAR EN ATENCIÓN A LA EMERGENCIA GENERADA POR LAS INUNDACIONES ASOCIADAS AL FRENTE FRÍO DEL CARIBE COLOMBIANO; EN LAS INSTITUCIO",
+   "description": "IMPLEMENTACIÓN DE ACCIONES DE AMPLIACIÓN AL PROGRAMA DE ALIMENTACIÓN ESCOLAR EN ATENCIÓN A LA EMERGENCIA GENERADA POR LAS INUNDACIONES ASOCIADAS AL FRENTE FRÍO DEL CARIBE COLOMBIANO, EN LAS INSTITUCIONES EDUCATIVAS OFICIALES DEL MUNICIPIO DE MONTERÍA",
+   "modality": "Licitación pública",
+   "contract_type": "Suministros",
+   "phase": "Presentación de observaciones",
+   "status": "Evaluación",
+   "base_price": 37594555080,
+   "published_at": "2026-08-06T18:32:03-05:00",
+   "last_published_at": "2026-08-06T18:32:03-05:00",
+   "deadline_at": "2026-09-04T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "85151600",
+    "93131600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10670437",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10065757",
+   "reference": "OC 018-2026",
+   "record_type": "tender",
+   "entity": "EAG",
+   "entity_tax_id": "800105497",
+   "department": "Antioquia",
+   "city": "Guatape",
+   "title": "EJECUCIÓN DE OBRAS DE MITIGACIÓN DE RIESGO DE INUNDACIÓN; POR MEDIO DE LA RECUPERACIÓN DE LA CAPACIDAD HIDRÁULICA DE LA FUENTE HÍDRICA QUEBRADA EL SALADO EN EL MUNICIPIO DE SAN VICENTE FERRER",
+   "description": "EJECUCIÓN DE OBRAS DE MITIGACIÓN DE RIESGO DE INUNDACIÓN, POR MEDIO DE LA RECUPERACIÓN DE LA CAPACIDAD HIDRÁULICA DE LA FUENTE HÍDRICA QUEBRADA EL SALADO EN EL MUNICIPIO DE SAN VICENTE FERRER",
+   "modality": "Contratación régimen especial (con ofertas)",
+   "contract_type": "Otro",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 77319040,
+   "published_at": "2026-03-04T12:26:48-05:00",
+   "last_published_at": "2026-03-04T12:26:48-05:00",
+   "deadline_at": "2026-03-10T13:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80161500",
+    "72101500",
+    "80101600",
+    "81101500",
+    "81141500"
+   ],
+   "awarded_supplier": "Interventorias, Servicios Integrales & Construcciones Guarne S.A.S",
+   "awarded_value": 77319040,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10092236",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10126040",
+   "reference": "SAMC-002-2026",
+   "record_type": "tender",
+   "entity": "ALCALDIA DE SAN PABLO - BOLIVAR",
+   "entity_tax_id": "890480203",
+   "department": "Bolívar",
+   "city": "San Pablo",
+   "title": "IMPLEMENTACIÓN DE MEDIDAS DE MITIGACIÓN DEL RIESGO DE INUNDACIÓN; MEDIANTE LIMPIEZA INTEGRAL DE LOS CAUCES DEL MUNICIPIO DE SAN PABLO; BOLÍVAR (Manifestación de interés (Menor Cuantía)) (Presentación",
+   "description": "IMPLEMENTACIÓN DE MEDIDAS DE MITIGACIÓN DEL RIESGO DE INUNDACIÓN, MEDIANTE LIMPIEZA INTEGRAL DE LOS CAUCES DEL MUNICIPIO DE SAN PABLO, BOLÍVAR",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Otro",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 185927159,
+   "published_at": "2026-04-09T08:02:25-05:00",
+   "last_published_at": "2026-04-09T08:02:25-05:00",
+   "deadline_at": "2026-04-14T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "77121700"
+   ],
+   "awarded_supplier": "CORPORACION PAZ Y AMOR MOMPOX",
+   "awarded_value": 184440216,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10190836",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10318630",
+   "reference": "CAR-DFIAB-SIP-002",
+   "record_type": "information_request",
+   "entity": "CORPORACION AUTONOMA REGIONAL DE CUNDINAMARCA - CAR.",
+   "entity_tax_id": "899999062",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "RECUPERACION AMBIENTAL Y MITIGACUION DEL RIESGO DE INUNDACIÓN EN LA CUENCA ALTA DEL RIO BOGOTA EN EL SECTOR COMPRENDIDO ENTRE PUENTE VARGAS ((K 111 + 000) - LÍMITE DE LOS MUNICIPIOS DE SOPO Y TOCANCIP",
+   "description": "RECUPERACION AMBIENTAL Y MITIGACUION DEL RIESGO DE INUNDACIÓN EN LA CUENCA ALTA DEL RIO BOGOTA EN EL SECTOR COMPRENDIDO ENTRE PUENTE VARGAS ((K 111 + 000) - LÍMITE DE LOS MUNICIPIOS DE SOPO Y TOCANCIPA (K126+ 040)",
+   "modality": "Solicitud de información a los Proveedores",
+   "contract_type": null,
+   "phase": "Presentación de oferta",
+   "status": "Evaluación",
+   "base_price": null,
+   "published_at": "2026-06-04T11:50:09-05:00",
+   "last_published_at": "2026-06-04T11:50:09-05:00",
+   "deadline_at": "2026-06-12T12:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "70171800",
+    "70111500",
+    "70111600",
+    "70151800",
+    "72141500",
+    "77101600",
+    "81101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [
+    "bridges"
+   ],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10354320",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10336666",
+   "reference": "IP-059-2026",
+   "record_type": "tender",
+   "entity": "EMPRESA DE DESARROLLO TERRITORIAL URBANO Y RURAL DE MARINILLA 'EDUR'",
+   "entity_tax_id": "9014531831",
+   "department": "Antioquia",
+   "city": "Marinilla",
+   "title": "CONTRATO DE OBRA PARA EL MEJORAMIENTO DE LAS CONDICIONES HIDRÁULICAS DE LA QUEBRADA LA MARINILLA PARA DISMINUIR EL RIESGO DE INUNDACIÓN EN ZONA URBANA DEL MUNICIPIO DE EL SANTUARIO",
+   "description": "CONTRATO DE OBRA PARA EL MEJORAMIENTO DE LAS CONDICIONES HIDRÁULICAS DE LA QUEBRADA LA MARINILLA PARA DISMINUIR EL RIESGO DE INUNDACIÓN EN ZONA URBANA DEL MUNICIPIO DE EL SANTUARIO",
+   "modality": "Contratación régimen especial (con ofertas)",
+   "contract_type": "Obra",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 2667677823,
+   "published_at": "2026-06-11T15:38:32-05:00",
+   "last_published_at": "2026-06-11T15:38:32-05:00",
+   "deadline_at": "2026-06-17T12:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81101500",
+    "72101500",
+    "77111600"
+   ],
+   "awarded_supplier": "SILCONS SAS",
+   "awarded_value": 2667405591,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10373184",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11022744",
+   "reference": "CM-001-2026",
+   "record_type": "tender",
+   "entity": "EMPRESA DE ACUEDUCTO Y ALCANTARILLADO DE VILLAVICENCIO E.S.P. 1",
+   "entity_tax_id": "8920002651",
+   "department": "Meta",
+   "city": "Villavicencio",
+   "title": "INTERVENTORÍA TÉCNICA FINANCIERA; ADMINISTRATIVA; SOCIAL; CONTABLE; JURIDICA Y AMBIENTAL PARA LA REHABILITACIÓN DE VIAS MEDIANTE PAVIMENTO FLEXIBLE Y CONSTRUCCIÓN DE LA RED DE ACUEDUCTO Y ALCANTARILLA",
+   "description": "INTERVENTORÍA TÉCNICA FINANCIERA, ADMINISTRATIVA, SOCIAL, CONTABLE, JURIDICA Y AMBIENTAL PARA LA REHABILITACIÓN DE VIAS MEDIANTE PAVIMENTO FLEXIBLE Y CONSTRUCCIÓN DE LA RED DE ACUEDUCTO Y ALCANTARILLADO EN DIFERENTES VIAS DEL BARRIO BOCHICA EN EL MUNICIPIO DE VILLAVICENCIO META; REGISTRADO CON BPIN 2025500010002",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Interventoría",
+   "phase": "Presentación de oferta",
+   "status": "Abierto",
+   "base_price": 750000000,
+   "published_at": "2026-10-27T16:16:33-05:00",
+   "last_published_at": "2026-10-27T16:16:33-05:00",
+   "deadline_at": "2026-11-04T10:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80111500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11130719",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10345141",
+   "reference": "IMC-055-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO VALLE DEL GUAMUEZ",
+   "entity_tax_id": "800102912",
+   "department": "Putumayo",
+   "city": "Valle Del Guamuez",
+   "title": "OPTIMIZACION RED DE ACUEDUCTO - BARRIO LA LIBERTAD",
+   "description": "OPTIMIZACIÓN DE LA RED DE ACUEDUCTO EN LA CR 7\nENTRE CLL 14 Y 15, Y LA CLL 14 ENTRE CR 7 Y 6 DEL BARRIO LIBERTAD DE LA CABECERA MUNICIPAL DE\nVALLE DEL GUAMUEZ",
+   "modality": "Mínima cuantía",
+   "contract_type": "Obra",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 48895637,
+   "published_at": "2026-06-16T10:29:51-05:00",
+   "last_published_at": "2026-06-16T10:29:51-05:00",
+   "deadline_at": "2026-06-22T15:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "83101506",
+    "11111501",
+    "11111701",
+    "40171617",
+    "40183010",
+    "72101510",
+    "76121702",
+    "83101502",
+    "83101509"
+   ],
+   "awarded_supplier": "Heyner Hugo Rosales Ponce",
+   "awarded_value": 48823205,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10382038",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10335958",
+   "reference": "SA-SAPSB-03026-2026",
+   "record_type": "tender",
+   "entity": "Gobernación Norte de Santander*",
+   "entity_tax_id": "800103927",
+   "department": "Norte de Santander",
+   "city": "Cúcuta",
+   "title": "CONSTRUCCION DE PASOS ELEVADOS PARA LA OPTIMIZACION DE LA RED DE ACUEDUCTO DEL CORREGIMIENTO LUIS VERO DEL MUNICIPIO DE SARDINATA; DEPARTAMENTO DE NORTE DE SANTANDER (Manifestación de interés (Menor C",
+   "description": "CONSTRUCCION DE PASOS ELEVADOS PARA LA OPTIMIZACION DE LA RED DE ACUEDUCTO DEL CORREGIMIENTO LUIS VERO DEL MUNICIPIO DE SARDINATA, DEPARTAMENTO DE NORTE DE SANTANDER",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Obra",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 1406216266,
+   "published_at": "2026-06-23T18:28:07-05:00",
+   "last_published_at": "2026-06-23T18:28:07-05:00",
+   "deadline_at": "2026-06-25T09:30:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "72141100"
+   ],
+   "awarded_supplier": "CONSTRUCCIONES MATYHER SAS",
+   "awarded_value": 1406113286,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10408431",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10738708",
+   "reference": "OCA-CD-1001-2026",
+   "record_type": "tender",
+   "entity": "ALCALDIA DEL MUNICIPIO DE ACACIAS",
+   "entity_tax_id": "892001457",
+   "department": "Meta",
+   "city": "Acacías",
+   "title": "CONVENIO INTERADMINISTRATIVO  'MEJORAMIENTO DE REDES DE ACUEDUCTO EN QUEBRADA LAS BLANCAS; EN EL MUNICIPIO DE ACACÍAS; META'",
+   "description": "AUNAR ESFUERZOS TÉCNICOS, ADMINISTRATIVOS Y FINANCIEROS ENTRE EL MUNICIPIO DE ACACÍAS Y LA EMPRESA DE SERVICIOS PÚBLICOS DE ACACÍAS  ESPA E.S.P., PARA LA EJECUCIÓN DEL PROYECTO DENOMINADO 'MEJORAMIENTO DE REDES DE ACUEDUCTO EN QUEBRADA LAS BLANCAS, EN EL MUNICIPIO DE ACACÍAS, META', EN EL MARCO DE LAS COMPETENCIAS LEGALES Y OPERATIVAS DE ESPA E.S.P. COMO PRESTADORA DEL SERVICIO PÚBLICO DOMICILIARIO DE ACUEDUCTO EN EL MUNICIPIO.",
+   "modality": "Contratación Directa (con ofertas)",
+   "contract_type": "Otro",
+   "phase": "Presentación de oferta",
+   "status": "Seleccionado",
+   "base_price": 2053603490,
+   "published_at": "2026-08-26T10:38:13-05:00",
+   "last_published_at": "2026-08-26T10:38:13-05:00",
+   "deadline_at": "2026-08-26T17:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80101604",
+    "72101500",
+    "72152700",
+    "72154402",
+    "83101500"
+   ],
+   "awarded_supplier": "EMPRESA DE SERVICIOS PUBLICOS DE ACACIAS",
+   "awarded_value": 2053603490,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10777120",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10751371",
+   "reference": "SAMC - 006 - 2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE OTANCHE",
+   "entity_tax_id": "891801362",
+   "department": null,
+   "city": null,
+   "title": "FORTALECIMIENTO Y AMPLIACIÓN DE LAS REDES DE ACUEDUCTO URBANO DEL MUNICIPIO DE OTANCHE BOYACÁ 2026",
+   "description": "FORTALECIMIENTO Y AMPLIACIÓN DE LAS REDES DE ACUEDUCTO URBANO DEL MUNICIPIO DE OTANCHE BOYACÁ 2026",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Obra",
+   "phase": "Presentación de observaciones",
+   "status": "Evaluación",
+   "base_price": 161476658,
+   "published_at": "2026-08-27T16:40:10-05:00",
+   "last_published_at": "2026-08-27T16:40:10-05:00",
+   "deadline_at": "2026-09-11T08:30:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81101500",
+    "72101500",
+    "72102900",
+    "72141100",
+    "72152700",
+    "80101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10789406",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10369343",
+   "reference": "CM-SAPSB-03078-2026",
+   "record_type": "tender",
+   "entity": "Gobernación Norte de Santander*",
+   "entity_tax_id": "800103927",
+   "department": "Norte de Santander",
+   "city": "Cúcuta",
+   "title": "ESTRUCTURACIÓN Y FORMULACIÓN DEL PROYECTO PARA LA OPTIMIZACIÓN DEL SISTEMA DE ACUEDUCTO Y ALCANTARILLADO DEL MUNICIPIO DE RAGONVALIA; NORTE DE SANTANDER",
+   "description": "ESTRUCTURACIÓN Y FORMULACIÓN DEL PROYECTO PARA LA OPTIMIZACIÓN DEL SISTEMA DE ACUEDUCTO Y ALCANTARILLADO DEL MUNICIPIO DE RAGONVALIA, NORTE DE SANTANDER",
+   "modality": "Concurso de méritos abierto",
+   "contract_type": "Consultoría",
+   "phase": "Selección de ofertas (borrador)",
+   "status": "Evaluación",
+   "base_price": 746192958,
+   "published_at": "2026-06-23T17:41:39-05:00",
+   "last_published_at": "2026-06-23T17:41:39-05:00",
+   "deadline_at": "2026-07-03T14:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80101600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10407753",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11321133",
+   "reference": "LP-007-2026",
+   "record_type": "tender",
+   "entity": "ALCALDÍA DISTRITAL DE SANTA MARTA",
+   "entity_tax_id": "891780009",
+   "department": "Magdalena",
+   "city": "Santa Marta",
+   "title": "SUMINISTRO DIARIO DE COMPLEMENTO ALIMENTARIO PARA LOS NIÑOS; NIÑAS Y ADOLESCENTES REGISTRADOS; PRIORIZADOS Y FOCALIZADOS EN EL SIMAT Y MATRICULADOS EN LAS INSTITUCIONES EDUCATIVAS OFICIALES DEL DISTRI",
+   "description": "SUMINISTRO DIARIO DE COMPLEMENTO ALIMENTARIO PARA LOS NIÑOS, NIÑAS Y ADOLESCENTES REGISTRADOS, PRIORIZADOS Y FOCALIZADOS EN EL SIMAT Y MATRICULADOS EN LAS INSTITUCIONES EDUCATIVAS OFICIALES DEL DISTRITO DE SANTA MARTA CONFORME A LOS LINEAMIENTOS TÉCNICO-ADMINISTRATIVOS Y ESTÁNDARES DEL PAE PARA LA VIGENCIA 2027",
+   "modality": "Licitación pública",
+   "contract_type": "Suministros",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 54173274420,
+   "published_at": "2026-12-15T15:00:02-05:00",
+   "last_published_at": "2026-12-15T15:00:02-05:00",
+   "deadline_at": "2027-01-08T11:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "48101800",
+    "V150111500",
+    "V150112000",
+    "V150131600",
+    "V150131700",
+    "V150131800",
+    "V150192100",
+    "V150192700",
+    "V150193000",
+    "V150202400",
+    "V150202600",
+    "V150202800",
+    "V173131600",
+    "V173131700",
+    "V173131800",
+    "V173131900",
+    "V178131800",
+    "V180101600",
+    "V180141700",
+    "V185151500",
+    "V185151600",
+    "V185151700",
+    "V190101500",
+    "V190101600",
+    "V190101700",
+    "V193131600",
+    "V193141500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11314332",
+   "reference": "LP-002-2026",
+   "record_type": "tender",
+   "entity": "ALCALDIA MUNICIPAL DE SANTA BARBARA",
+   "entity_tax_id": "890980344",
+   "department": "Antioquia",
+   "city": "Santa Bárbara",
+   "title": "ENCARGO FIDUCIARIO PARA EL MANEJO; ADMINISTRACIÓN Y PAGOS DE LOS RECURSOS ECONÓMICOS APORTADOS PARA LA EJECUCIÓN DEL CONVENIO INTERADMINISTRATIVO NRO. 001 DE 2025 SUSCRITO ENTRE EL MINISTERIO DE VIVIE",
+   "description": "ENCARGO FIDUCIARIO PARA EL MANEJO, ADMINISTRACIÓN Y PAGOS DE LOS RECURSOS ECONÓMICOS APORTADOS PARA LA EJECUCIÓN DEL CONVENIO INTERADMINISTRATIVO NRO. 001 DE 2025 SUSCRITO ENTRE EL MINISTERIO DE VIVIENDA, CIUDAD Y TERRITORIO Y EL MUNICIPIO DE SANTA BÁRBARA, ANTIOQUIA. Licitación pública conforme al inciso del numeral 5 del artículo 32 de la Ley 80 de 1993, modificado por el artículo 25 de la Ley 1150 de 2007. Se publican el aviso de convocatoria, los estudios y documentos previos, el análisis de",
+   "modality": "Licitación pública",
+   "contract_type": "Negocio fiduciario",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 33879300,
+   "published_at": "2026-12-12T13:15:09-05:00",
+   "last_published_at": "2026-12-12T13:15:09-05:00",
+   "deadline_at": "2027-01-19T10:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "84121600",
+    "V184121700",
+    "V184121800",
+    "V193151500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11360894",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11280245",
+   "reference": "FDLSF-SASI-009-2026",
+   "record_type": "tender",
+   "entity": "FONDO DE DESARROLLO LOCAL DE SANTA FE",
+   "entity_tax_id": "899999061",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "Dotacion Tecnologica Policia",
+   "description": "REALIZAR LA ADQUISICIÓN DE DOTACIÓN DE ELEMENTOS TECNOLÓGICOS DESTINADOS AL DESARROLLO DE ACCIONES DE FORTALECIMIENTO DE LA SEGURIDAD DE LA ESTACIÓN DE POLICÍA DE SANTA FE",
+   "modality": "Selección abreviada subasta inversa",
+   "contract_type": "Compraventa",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 272694800,
+   "published_at": "2026-12-09T23:15:44-05:00",
+   "last_published_at": "2026-12-09T23:15:44-05:00",
+   "deadline_at": "2026-12-23T09:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "39121600",
+    "V143211500",
+    "V145111600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11348655",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11323154",
+   "reference": "UPIT-SI-017-2026",
+   "record_type": "information_request",
+   "entity": "UNIDAD DE PLANEACIÓN DE INFRAESTRUCTURA DE TRANSPORTE",
+   "entity_tax_id": "901525615",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "Suministrar los tiquetes aéreos en vuelos nacional e internacionales para la Unidad de Planeación de Infraestructura de Transporte UPIT.",
+   "description": "Suministrar los tiquetes aéreos en vuelos nacional e internacionales para la Unidad de Planeación de Infraestructura de Transporte UPIT.",
+   "modality": "Solicitud de información a los Proveedores",
+   "contract_type": null,
+   "phase": "Presentación de oferta",
+   "status": "Publicado",
+   "base_price": null,
+   "published_at": "2026-12-15T11:57:17-05:00",
+   "last_published_at": "2026-12-15T11:57:17-05:00",
+   "deadline_at": "2026-12-24T12:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "78111500",
+    "V178111502",
+    "V190121500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11370819",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11238469",
+   "reference": "LP-DEO-SGI-045-2026",
+   "record_type": "tender",
+   "entity": "INVIAS",
+   "entity_tax_id": "800215807",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "REHABILITACIÓN Y MANTENIMIENTO EN LAS RUTAS: RUTA 7007 AGUACLARA - RÍO DE ORO - OCAÑA; RUTA 7008 OCAÑA - ALTO DEL POZO - SARDINATA; RUTA 7009 SARDINATA - CÚCUTA; RUTA 7010 CÚCUTA - PUENTE INTERNACIONA",
+   "description": "REHABILITACIÓN Y MANTENIMIENTO EN LAS RUTAS: RUTA 7007 AGUACLARA - RÍO DE ORO - OCAÑA, RUTA 7008 OCAÑA - ALTO DEL POZO - SARDINATA, RUTA 7009 SARDINATA - CÚCUTA, RUTA 7010 CÚCUTA - PUENTE INTERNACIONAL SIMÓN BOLÍVAR Y RUTA 70NSA VARIANTE SARDINATA, EN LOS DEPARTAMENTOS DE CESAR Y NORTE DE SANTANDER, DE LOS CORREDORES A CARGO DEL INSTITUTO NACIONAL DE VÍAS",
+   "modality": "Licitación pública Obra Publica",
+   "contract_type": "Obra",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 101200000000,
+   "published_at": "2026-11-26T23:15:36-05:00",
+   "last_published_at": "2026-11-26T23:15:36-05:00",
+   "deadline_at": "2027-01-21T16:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "72103300",
+    "V172141000",
+    "V172141100",
+    "V172141600",
+    "V192101900"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [
+    "bridges"
+   ],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11289667",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11185779",
+   "reference": "LP-73-2026",
+   "record_type": "tender",
+   "entity": "ALCALDIA MUNICIPIO DE DOSQUEBRADAS",
+   "entity_tax_id": "800099310",
+   "department": "Risaralda",
+   "city": "Dosquebradas",
+   "title": "SUMINISTRO DE COMPLEMENTO ALIMENTARIO TIPO ALMUERZO; SERVIDO EN LAS MODALIDADES DE COMIDA CALIENTE TRANSPORTADA Y/O PREPARADA EN SITIO; O DEMÁS ENTREGAS; SEGÚN NECESIDADES QUE LLEGAREN A SOBREVENIR; P",
+   "description": "SUMINISTRO DE COMPLEMENTO ALIMENTARIO TIPO ALMUERZO, SERVIDO EN LAS MODALIDADES DE COMIDA CALIENTE TRANSPORTADA Y/O PREPARADA EN SITIO, O DEMÁS ENTREGAS, SEGÚN NECESIDADES QUE LLEGAREN A SOBREVENIR, PARA LA OPERACIÓN DEL PROGRAMA DE ALIMENTACIÓN ESCOLAR (PAE) CON LOS NIÑOS, NIÑAS Y ADOLESCENTES REGISTRADOS EN LA MATRÍCULA OFICIAL DEL MUNICIPIO DE DOSQUEBRADAS, DE CONFORMIDAD CON LOS LINEAMIENTOS TÉCNICOS-ADMINISTRATIVOS EXPEDIDOS POR LA UNIDAD ADMINISTRATIVA ESPECIAL DE ALIMENTACIÓN ESCOLAR - AL",
+   "modality": "Licitación pública",
+   "contract_type": "Suministros",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 3294042276,
+   "published_at": "2026-11-30T09:50:22-05:00",
+   "last_published_at": "2026-11-30T09:50:22-05:00",
+   "deadline_at": "2026-12-23T17:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "85151704",
+    "V150193001",
+    "V150193002",
+    "V185151701"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11300428",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11322862",
+   "reference": "SDHT-047-2026",
+   "record_type": "information_request",
+   "entity": "SECRETARIA DISTRITAL DEL HABITAT-",
+   "entity_tax_id": "899999061",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "VIGILANCIA",
+   "description": "Prestar el servicio integral de vigilancia y seguridad privada, en la modalidad de vigilancia fija con medio humano armado y apoyo de medios tecnológicos, para la sede de archivo central de la Secretaría Distrital del Hábitat - SDHT, ubicada en Bogotá D.C",
+   "modality": "Solicitud de información a los Proveedores",
+   "contract_type": null,
+   "phase": null,
+   "status": "Publicado",
+   "base_price": null,
+   "published_at": "2026-12-15T15:40:23-05:00",
+   "last_published_at": "2026-12-15T15:40:23-05:00",
+   "deadline_at": "2026-12-22T18:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "92121504"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11301817",
+   "reference": "LP-TA-008-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE TAME",
+   "entity_tax_id": "800102801",
+   "department": "Arauca",
+   "city": "Tame",
+   "title": "IMPLEMENTACIÓN DE ESTUFAS ECOEFICIENTES Y BANCOS DENDROENERGÉTICOS PARA LA CONSERVACIÓN AMBIENTAL Y LA ADAPTACIÓN AL CAMBIO CLIMÁTICO EN EL SECTOR RURAL DEL MUNICIPIO DE TAME; DEPARTAMENTO DE ARAUCA",
+   "description": "IMPLEMENTACIÓN DE ESTUFAS ECOEFICIENTES Y BANCOS DENDROENERGÉTICOS PARA LA CONSERVACIÓN AMBIENTAL Y LA ADAPTACIÓN AL CAMBIO CLIMÁTICO EN EL SECTOR RURAL DEL MUNICIPIO DE TAME, DEPARTAMENTO DE ARAUCA",
+   "modality": "Licitación pública Obra Publica",
+   "contract_type": "Obra",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 893454761,
+   "published_at": "2026-12-09T18:38:15-05:00",
+   "last_published_at": "2026-12-09T18:38:15-05:00",
+   "deadline_at": "2027-01-12T07:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "72101500",
+    "V130103600",
+    "V131162300",
+    "V170111500",
+    "V172141500",
+    "V172152700",
+    "V172153900",
+    "V180111600",
+    "V180161500",
+    "V181101500",
+    "V193141500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11347942",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11292810",
+   "reference": "CARDER SA 079-2026 RECUPERACION Y MODERNIZACION",
+   "record_type": "tender",
+   "entity": "CORPORACION AUTONOMA REGIONAL DE RISARALDA",
+   "entity_tax_id": "891410354",
+   "department": "Risaralda",
+   "city": "Pereira",
+   "title": "SELECCION ABREVIADA DE MENOR CUANTIA",
+   "description": "REALIZAR EL MANTENIMIENTO, RECUPERACIÓN Y MODERNIZACIÓN DE LA\nSEDE ADMINISTRATIVA Y EL VIVERO DE LA GUADUA FASE II DE LA CARDER.",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Prestación de servicios",
+   "phase": "Presentación de observaciones",
+   "status": "Publicado",
+   "base_price": 3000000000,
+   "published_at": "2026-12-10T15:01:13-05:00",
+   "last_published_at": "2026-12-10T15:01:13-05:00",
+   "deadline_at": "2026-12-24T12:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "72101507",
+    "V172101505",
+    "V172121404",
+    "V181101508",
+    "V181101515",
+    "V195121701"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11351614",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11320747",
+   "reference": "PATIOS-SAMC-SI-21-2026.",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE LOS PATIOS",
+   "entity_tax_id": "800044113",
+   "department": "Norte de Santander",
+   "city": "Los Patios",
+   "title": "CANAL EL SOL",
+   "description": "CONSTRUCCIÓN DE LOSA DE PISO CANAL EN EL BARRIO EL SOL MUNICIPIO DE LOS PATIOS NORTE DE SANTANDER",
+   "modality": "Selección Abreviada de Menor Cuantía",
+   "contract_type": "Obra",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 77951155,
+   "published_at": "2026-12-14T20:10:24-05:00",
+   "last_published_at": "2026-12-14T20:10:24-05:00",
+   "deadline_at": "2027-01-14T08:00:00-05:00",
+   "deadline_status": "open",
+   "unspsc_codes": [
+    "81101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11327431",
+   "reference": "PN DIJIN SA 001 DE 2027",
+   "record_type": "tender",
+   "entity": "DIRECCIÓN DE INVESTIGACIÓN CRIMINAL E INTERPOL",
+   "entity_tax_id": "800141338",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "ACTIVIDADES METROLÓGICAS PARA LOS EQUIPOS DE LOS LABORATORIOS ACREDITADOS DE LA DIRECCIÓN DE INVESTIGACIÓN CRIMINAL E INTERPOL",
+   "description": "ACTIVIDADES METROLÓGICAS PARA LOS EQUIPOS DE LOS LABORATORIOS ACREDITADOS DE LA DIRECCIÓN DE INVESTIGACIÓN CRIMINAL E INTERPOL",
+   "modality": "Selección abreviada subasta inversa",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Borrador",
+   "base_price": 521315731,
+   "published_at": null,
+   "last_published_at": null,
+   "deadline_at": "2027-01-18T16:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81101706"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11322643",
+   "reference": "LP-001-2026",
+   "record_type": "tender",
+   "entity": "ALCALDIA MUNICIPIO DE BETANIA",
+   "entity_tax_id": "890980802",
+   "department": "Antioquia",
+   "city": "Betania",
+   "title": "Implementar el programa de alimentación escolar- PAE; para los niños; niñas y adolescentes de la matrícula oficial del Municipio de Betania - Antioquia para la vigencia 2027",
+   "description": "Implementar el programa de alimentación escolar- PAE, para los niños, niñas y adolescentes de la matrícula oficial del Municipio de Betania - Antioquia para la vigencia 2027",
+   "modality": "Licitación pública",
+   "contract_type": "Suministros",
+   "phase": null,
+   "status": "Borrador",
+   "base_price": 887821878,
+   "published_at": null,
+   "last_published_at": null,
+   "deadline_at": "2027-01-15T12:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "48102100",
+    "V150112000",
+    "V150131600",
+    "V150131700",
+    "V150131800",
+    "V150151500",
+    "V150151600",
+    "V150161500",
+    "V150221000",
+    "V150221100",
+    "V150221300",
+    "V150307000",
+    "V150401800",
+    "V150402500",
+    "V152151600",
+    "V152151700",
+    "V152151800",
+    "V152152000",
+    "V152152300",
+    "V153102700",
+    "V181141600",
+    "V185151500",
+    "V185151600",
+    "V193131600",
+    "V193151500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11228780",
+   "reference": "LP-SGR-0013-2026",
+   "record_type": "tender",
+   "entity": "GOBERNACION DEL DEPARTAMENTO DEL CESAR",
+   "entity_tax_id": "892399999",
+   "department": "Cesar",
+   "city": "Valledupar",
+   "title": "SUMINISTRO DE COMPLEMENTOS ALIMENTARIOS A LOS ESTUDIANTES MATRICULADOS EN LOS ESTABLECIMIENTOS EDUCATIVOS OFICIALES DE LAS ZONAS URBANAS Y RURALES EN EL MARCO DEL PROGRAMA DE ALIMENTACION ESCOLAR DESA",
+   "description": "SUMINISTRO DE COMPLEMENTOS ALIMENTARIOS A LOS ESTUDIANTES MATRICULADOS EN LOS ESTABLECIMIENTOS EDUCATIVOS OFICIALES DE LAS ZONAS URBANAS Y RURALES EN EL MARCO DEL PROGRAMA DE ALIMENTACION ESCOLAR DESARROLLADO EN 24 MUNICIPIOS NO CERTIFICADOS DEL DEPARTAMENTO DEL CESAR, ACORDE A LOS LINEAMIENTOS TÉCNICO ADMINISTRATIVOS, LOS ESTANDARES Y CONDICIONES MINIMAS DEL PROGRAMA DE ALIMENTACIÓN ESCOLAR - PAE (RESOLUCIÓN 0003 DE 2026 - AJUSTADA POR LA RESOLUCION 0155 DE ABRIL DE 2026 Y RESOLUCIÓN 051 DE 202",
+   "modality": "Licitación pública",
+   "contract_type": "Suministros",
+   "phase": "Presentación de observaciones",
+   "status": "Evaluación",
+   "base_price": 64681877696,
+   "published_at": "2026-11-24T17:45:06-05:00",
+   "last_published_at": "2026-11-24T17:45:06-05:00",
+   "deadline_at": "2026-12-22T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "93131608"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11275803",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11161393",
+   "reference": "CPS 696 2026",
+   "record_type": "tender",
+   "entity": "HOSPITAL LOCAL DE PUERTO LOPEZ ESE**",
+   "entity_tax_id": "800037979",
+   "department": "Meta",
+   "city": null,
+   "title": "PRESTACION  DEL SERVICIO COMO ASEADORA  DEL HOSPITAL LOCAL PUERTO LOPEZ-E.S.E.",
+   "description": "PRESTACION  DEL SERVICIO COMO ASEADORA  DEL HOSPITAL LOCAL PUERTO LOPEZ-E.S.E.",
+   "modality": "Contratación régimen especial (con ofertas)",
+   "contract_type": "Prestación de servicios",
+   "phase": "Presentación de oferta",
+   "status": "Cancelado",
+   "base_price": 4717600,
+   "published_at": "2026-11-10T09:42:02-05:00",
+   "last_published_at": "2026-11-10T09:42:02-05:00",
+   "deadline_at": "2026-12-31T12:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "76111500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11205356",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11269396",
+   "reference": "SAEB-002-2026",
+   "record_type": "tender",
+   "entity": "PROCURADURIA GENERAL DE LA NACION",
+   "entity_tax_id": "899999119",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "ENAJENAR MEDIANTE PERMUTA DIECISIETE (17) VEHÍCULOS",
+   "description": "PERMUTAR DIECISIETE (17) VEHÍCULOS DE PROPIEDAD DE LA PROCURADURÍA GENERAL DE LA NACIÓN DADOS DE BAJA A CAMBIO DE UN (1) VEHÍCULO NUEVO CERO KILÓMETROS PARA EL USO DE LAS ACTIVIDADES MISIONALES Y ADMINISTRATIVAS DE LA ENTIDAD",
+   "modality": "Enajenación de bienes con subasta",
+   "contract_type": "Venta muebles",
+   "phase": "Presentación de observaciones",
+   "status": "Evaluación",
+   "base_price": 163068518,
+   "published_at": "2026-12-04T21:18:12-05:00",
+   "last_published_at": "2026-12-04T21:18:12-05:00",
+   "deadline_at": "2026-12-22T08:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "25101503",
+    "V125101801"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11335104",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11274053",
+   "reference": "LP-006-2026",
+   "record_type": "tender",
+   "entity": "CORPORACIÓN AUTÓNOMA REGIONAL PARA LA DEFENSA DE LA MESETA DE BUCARAMANGA",
+   "entity_tax_id": "890201573",
+   "department": "Santander",
+   "city": null,
+   "title": "MANTENIMIENTO CORRECTIVO Y PREVENTIVO A OBRAS DE MITIGACIÓN EJECUTADAS POR LA CDMB EN EL MUNICIPIO DE BUCARAMANGA",
+   "description": "MANTENIMIENTO CORRECTIVO Y PREVENTIVO A OBRAS DE MITIGACIÓN EJECUTADAS POR LA CDMB EN EL MUNICIPIO DE BUCARAMANGA. Licitación Pública LP-006-2026. Presupuesto oficial: $4.664.092.705,18. Plazo: siete (7) meses.",
+   "modality": "Licitación pública Obra Publica",
+   "contract_type": "Obra",
+   "phase": null,
+   "status": "Cancelado",
+   "base_price": 4664092705,
+   "published_at": null,
+   "last_published_at": null,
+   "deadline_at": "2026-12-29T10:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "72153900",
+    "70131500",
+    "72141500",
+    "72151400",
+    "72152700"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11300192",
+   "reference": "IDARTES-LP-003-2026",
+   "record_type": "tender",
+   "entity": "IDARTES",
+   "entity_tax_id": "900413030",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "REALIZAR A PRECIOS UNITARIOS FIJOS Y A MONTO AGOTABLE; SIN FORMULA DE REAJUSTE; LAS OBRAS NECESARIAS PARA LA MODERNIZACIÓN Y/O ADECUACIÓN; DE LA INFRAESTRUCTURA FÍSICA DEL TEATRO AL AIRE LIBRE LA MEDI",
+   "description": "REALIZAR A PRECIOS UNITARIOS FIJOS Y A MONTO AGOTABLE, SIN FORMULA DE REAJUSTE, LAS OBRAS NECESARIAS PARA LA MODERNIZACIÓN Y/O ADECUACIÓN, DE LA INFRAESTRUCTURA FÍSICA DEL TEATRO AL AIRE LIBRE LA MEDIA TORTA DE CONFORMIDAD CON LAS ESPECIFICACIONES TÉCNICAS DEFINIDAS EN LOS DOCUMENTOS QUE CONFORMAN EL PROYECTO",
+   "modality": "Licitación pública Obra Publica",
+   "contract_type": "Obra",
+   "phase": null,
+   "status": "Borrador",
+   "base_price": 2344318262,
+   "published_at": null,
+   "last_published_at": null,
+   "deadline_at": "2027-02-11T10:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "72121400",
+    "V172101500",
+    "V172141500",
+    "V172151900",
+    "V172152700"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11272191",
+   "reference": "LAPLATA-ALM-SA-SI-012-2026",
+   "record_type": "tender",
+   "entity": "MUNICIPIO DE LA PLATA",
+   "entity_tax_id": "891180155",
+   "department": "Huila",
+   "city": "La Plata",
+   "title": "PREIMPRESOS 2026",
+   "description": "ADQUISICIÓN E INSTALACIÓN DE ELEMENTOS DE IDENTIFICACIÓN INSTITUCIONAL Y SEÑALIZACIÓN, ASÍ COMO EL SUMINISTRO DE ELEMENTOS DE ARCHIVO PARA LA ADMINISTRACIÓN MUNICIPAL DE LA PLATA, HUILA",
+   "modality": "Selección abreviada subasta inversa",
+   "contract_type": "Compraventa",
+   "phase": "Presentación de observaciones",
+   "status": "Evaluación",
+   "base_price": 125793912,
+   "published_at": "2026-12-03T14:47:54-05:00",
+   "last_published_at": "2026-12-03T14:47:54-05:00",
+   "deadline_at": "2026-12-22T18:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "44122003",
+    "V130141500",
+    "V144111515",
+    "V144112000",
+    "V155121700",
+    "V155121900",
+    "V172151300",
+    "V180111600",
+    "V182101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11323661",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11324962",
+   "reference": "PN DIJIN SA 010 DE 2027",
+   "record_type": "tender",
+   "entity": "DIRECCIÓN DE INVESTIGACIÓN CRIMINAL E INTERPOL",
+   "entity_tax_id": "800141338",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "MANTENIMIENTO Y FORTALECIMIENTO DE LA PLATAFORMA ESTADÍSTICA DE CRIMINALIDAD SIEDCO PLUS",
+   "description": "MANTENIMIENTO Y FORTALECIMIENTO DE LA PLATAFORMA ESTADÍSTICA DE CRIMINALIDAD SIEDCO PLUS",
+   "modality": "Selección abreviada subasta inversa",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Borrador",
+   "base_price": 840344049,
+   "published_at": null,
+   "last_published_at": null,
+   "deadline_at": "2027-01-19T18:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "81112200"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11162163",
+   "reference": "CPS 698 2026",
+   "record_type": "tender",
+   "entity": "HOSPITAL LOCAL DE PUERTO LOPEZ ESE**",
+   "entity_tax_id": "800037979",
+   "department": "Meta",
+   "city": null,
+   "title": "PRESTACION  DEL SERVICIO COMO AUXILIAR ADMINISTRATIVO  EN EL AREA DE CONTRATACION  DEL HOSPITAL  LOCAL DE PUERTO  LOPEZ-  E.S.E.",
+   "description": "PRESTACION  DEL SERVICIO COMO AUXILIAR ADMINISTRATIVO  EN EL AREA DE CONTRATACION  DEL HOSPITAL  LOCAL DE PUERTO  LOPEZ-  E.S.E.",
+   "modality": "Contratación régimen especial (con ofertas)",
+   "contract_type": "Prestación de servicios",
+   "phase": "Presentación de oferta",
+   "status": "Cancelado",
+   "base_price": 4759776,
+   "published_at": "2026-11-10T10:50:56-05:00",
+   "last_published_at": "2026-11-10T10:50:56-05:00",
+   "deadline_at": "2026-12-31T12:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80161501"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.11205790",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11285023",
+   "reference": "2026-10-1536",
+   "record_type": "undetermined",
+   "entity": "ESE HOSPITAL PIO XII DE COLON",
+   "entity_tax_id": "891201845",
+   "department": "Putumayo",
+   "city": "Colón",
+   "title": "PRESTACION DE SERVICIOS COMO AUXILIAR DE ENFERMERIA  PARA EL SERVICIO DE TRANSPORTE ASISTENCIAL DE PACIENTE (TAP) DE LA E.S.E. HOSPITAL PIO XII DE COLON PUTUMAYO",
+   "description": "PRESTACION DE SERVICIOS COMO AUXILIAR DE ENFERMERIA  PARA EL SERVICIO DE TRANSPORTE ASISTENCIAL DE PACIENTE (TAP) DE LA E.S.E. HOSPITAL PIO XII DE COLON PUTUMAYO",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 2667000,
+   "published_at": "2026-12-04T11:23:12-05:00",
+   "last_published_at": "2026-12-04T11:23:12-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "85101600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11285301",
+   "reference": "2026-10-1540",
+   "record_type": "undetermined",
+   "entity": "ESE HOSPITAL PIO XII DE COLON",
+   "entity_tax_id": "891201845",
+   "department": "Putumayo",
+   "city": "Colón",
+   "title": "PRESTACION DE SERVICIOS DE APOYO A LA GESTION COMO REGENTE DE FARMACIA DE LA E.S.E. HOSPITAL PIO XII DE COLON PUTUMAYO",
+   "description": "PRESTACION DE SERVICIOS DE APOYO A LA GESTION COMO REGENTE DE FARMACIA DE LA E.S.E. HOSPITAL PIO XII DE COLON PUTUMAYO",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 3600000,
+   "published_at": "2026-12-04T11:40:25-05:00",
+   "last_published_at": "2026-12-04T11:40:25-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "85101600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11283505",
+   "reference": "RE-014-2026",
+   "record_type": "undetermined",
+   "entity": "INSTITUCIÓN EDUCATIVA RURAL LA CAPILLA",
+   "entity_tax_id": "9002082631",
+   "department": "Norte de Santander",
+   "city": "Toledo",
+   "title": "IER LA CAPILLA",
+   "description": "Suministro de 30 kits para las impresoras de la IER",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Compraventa",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 3590349,
+   "published_at": "2026-12-04T08:28:22-05:00",
+   "last_published_at": "2026-12-04T08:28:22-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "60121800"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11284383",
+   "reference": "OC-30674-2026",
+   "record_type": "undetermined",
+   "entity": "ESE HOSPITAL SAN JUAN DE DIOS DE YARUMAL",
+   "entity_tax_id": "890981726",
+   "department": "Antioquia",
+   "city": "Yarumal",
+   "title": "COMPRA DE UTILES Y MATERIALES SALUD PUBLICA",
+   "description": "COMPRA DE UTILES Y MATERIALES SALUD PUBLICA",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Decreto 092 de 2017",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 467350,
+   "published_at": "2026-12-04T10:44:06-05:00",
+   "last_published_at": "2026-12-04T10:44:06-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "44122022"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11284007",
+   "reference": "001397R PC08602",
+   "record_type": "undetermined",
+   "entity": "OLEODUCTO CENTRAL S.A.",
+   "entity_tax_id": "800251163",
+   "department": null,
+   "city": null,
+   "title": "FERRETERÍA Y ACCESORIOS",
+   "description": "FERRETERÍA Y ACCESORIOS",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Suministros",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 1,
+   "published_at": "2026-12-04T09:35:12-05:00",
+   "last_published_at": "2026-12-04T09:35:12-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "40141700"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11284764",
+   "reference": "4500145083",
+   "record_type": "undetermined",
+   "entity": "UNIVERSIDAD DE ANTIOQUIA",
+   "entity_tax_id": "890980040",
+   "department": "Antioquia",
+   "city": "Medellín",
+   "title": "4500145083",
+   "description": "Pedido bajo AMP de papeleria 4600000082 PAPELERIA EL CID S.A.S.",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Otro",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 392581,
+   "published_at": "2026-12-04T11:25:47-05:00",
+   "last_published_at": "2026-12-04T11:25:47-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "44121600"
+   ],
+   "awarded_supplier": "EL CID SAS",
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.10295503",
+   "reference": "FR.SP.27052026",
+   "record_type": "undetermined",
+   "entity": "Vortal Comprador (Entidad de Sistema)",
+   "entity_tax_id": "800211401",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "FR.SP.27052026",
+   "description": null,
+   "modality": "Subasta de prueba",
+   "contract_type": null,
+   "phase": "Fase de ofertas",
+   "status": "Publicado",
+   "base_price": null,
+   "published_at": "2026-05-27T03:30:53-05:00",
+   "last_published_at": "2026-05-27T03:30:53-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "10101500"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": "https://community.secop.gov.co/Public/Tendering/OpportunityDetail/Index?noticeUID=CO1.NTC.10330004",
+   "url_type": "process",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11281673",
+   "reference": "CD OPS 1863-2026",
+   "record_type": "undetermined",
+   "entity": "GOBERNACIÓN DE LA GUAJIRA",
+   "entity_tax_id": "8921150151",
+   "department": "La Guajira",
+   "city": "Riohacha",
+   "title": "MICHEL THALIA TORRES DELUQUE",
+   "description": "PRESTACION DESERVICIOS PROFESIONALES EN LA SECRETARIA DE DESARROLLO ECONOMICO DEL DEPARTAMENTO DE LA GUAJIRA",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Seleccionado",
+   "base_price": 3500000,
+   "published_at": "2026-12-04T00:10:24-05:00",
+   "last_published_at": "2026-12-04T00:10:24-05:00",
+   "deadline_at": null,
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80111600"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11323253",
+   "reference": "EM 127-2026",
+   "record_type": "information_request",
+   "entity": "SUBRED INTEGRADA DE SERVICIOS DE SALUD SUR E.S.E.**",
+   "entity_tax_id": "900958564",
+   "department": "Distrito Capital de Bogotá",
+   "city": "Bogotá",
+   "title": "SUMINISTRO INTEGRAL DE REACTIVOS; INSUMOS; DISPOSITIVOS MÉDICOS; CALIBRADORES; CONTROLES DE CALIDAD Y CONSUMIBLES REQUERIDOS PARA LA REALIZACIÓN DE PRUEBAS DE LABORATORIO CLÍNICO; INCLUYENDO EL APOYO",
+   "description": "SUMINISTRO INTEGRAL DE REACTIVOS, INSUMOS, DISPOSITIVOS MÉDICOS, CALIBRADORES, CONTROLES DE CALIDAD Y CONSUMIBLES REQUERIDOS PARA LA REALIZACIÓN DE PRUEBAS DE LABORATORIO CLÍNICO, INCLUYENDO EL APOYO TECNOLÓGICO, LA DISPONIBILIDAD DE EQUIPOS BIOMÉDICOS, SOFTWARE, INTEROPERABILIDAD, ASISTENCIA TÉCNICA, MANTENIMIENTO, TRANSPORTE DE MUESTRAS Y MECANISMOS DE CONTINGENCIA NECESARIOS PARA GARANTIZAR LA CONTINUIDAD DE LA OPERACIÓN DEL LABORATORIO CLÍNICO DE LA SUBRED INTEGRADA DE SERVICIOS DE SALUD SUR",
+   "modality": "Solicitud de información a los Proveedores",
+   "contract_type": null,
+   "phase": null,
+   "status": "Publicado",
+   "base_price": null,
+   "published_at": "2026-12-15T14:22:10-05:00",
+   "last_published_at": "2026-12-15T14:22:10-05:00",
+   "deadline_at": "2026-12-18T16:00:00-05:00",
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "85121800",
+    "V112161601",
+    "V112164102",
+    "V112352200",
+    "V112352203",
+    "V112352204",
+    "V112352205",
+    "V112352206",
+    "V112352209",
+    "V112352300",
+    "V112352303",
+    "V112352304",
+    "V112352305",
+    "V112352306",
+    "V112352308",
+    "V112352309",
+    "V112352310",
+    "V112352311",
+    "V112352314",
+    "V112352315",
+    "V112352316",
+    "V112352317",
+    "V112352318",
+    "V112352319",
+    "V112352320",
+    "V141105500",
+    "V141105507",
+    "V141105510",
+    "V141105600",
+    "V141106300",
+    "V141113300",
+    "V141113301",
+    "V141116000",
+    "V151131500",
+    "V151131502",
+    "V151131504",
+    "V151131505",
+    "V151131506",
+    "V151131507",
+    "V151131508",
+    "V151131510",
+    "V151131512",
+    "V1511315"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11282913",
+   "reference": "6573-2026",
+   "record_type": "undetermined",
+   "entity": "SUBRED INTEGRADA DE SERVICIOS DE SALUD SUR OCCIDENTE ESE.",
+   "entity_tax_id": "900959048",
+   "department": "Distrito Capital de Bogotá",
+   "city": null,
+   "title": "CESAR AUGUSTO VANEGAS CAMACHO",
+   "description": "Prestar servicios profesionales de apoyo a la gestión administrativa y técnica en la Oficina de Gestión del Conocimiento, orientados al fortalecimiento de los procesos de investigación, mediante el acompañamiento,\nseguimiento y articulación de las actividades investigativas, académicas y asistenciales que se desarrollan en la Subred Integrada de Servicios de Salud Sur Occidente E.S.E., en concordancia con los procesos,\nprocedimientos y requerimientos institucionales.",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Prestación de servicios",
+   "phase": null,
+   "status": "Seleccionado",
+   "base_price": 3352520,
+   "published_at": "2026-12-04T07:33:07-05:00",
+   "last_published_at": "2026-12-04T07:33:07-05:00",
+   "deadline_at": null,
+   "deadline_status": "closed",
+   "unspsc_codes": [
+    "80111715"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11280837",
+   "reference": "RH200.7.4.12 (26)",
+   "record_type": "undetermined",
+   "entity": "HOSPITAL DEPARTAMENTAL FELIPE SUAREZ E.S.E",
+   "entity_tax_id": "890801026",
+   "department": null,
+   "city": null,
+   "title": "TROFEOS DE ANTIOQUIA LDTA",
+   "description": "COMPRA VENTA DE MEDALLAS PARA EL DESARROLLO DE ESTRATEGIA DE PROMOCION Y MANTENIMIENTO DE LA SALUD  PONTE EN MOVIMIENTO POR TU SALUD  DEL HOSPITAL DEPARTAMENTAL FELIPE SUAREZ DE SALAMINA CALDAS E.S.E",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Compraventa",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 4350045,
+   "published_at": "2026-12-03T21:19:16-05:00",
+   "last_published_at": "2026-12-03T21:19:16-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "85101700"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  },
+  {
+   "process_id": "CO1.BDOS.11281216",
+   "reference": "RH200.7.4.13 (26)",
+   "record_type": "undetermined",
+   "entity": "HOSPITAL DEPARTAMENTAL FELIPE SUAREZ E.S.E",
+   "entity_tax_id": "890801026",
+   "department": null,
+   "city": null,
+   "title": "SUSALUD MEDICA S.A.S",
+   "description": "COMPRAVENTA DE EQUIPOS BIOMÉDICOS PARA EL SERVICIO\nDE ODONTOLO GÍA Y CIRUGÍA DEL HOSPITAL DEPARTAMENTAL FELIPE\nSUÁREZ DE SALAMINA E.S.E",
+   "modality": "Sin modalidad informada",
+   "contract_type": "Compraventa",
+   "phase": null,
+   "status": "Publicado",
+   "base_price": 255017000,
+   "published_at": "2026-12-03T21:56:28-05:00",
+   "last_published_at": "2026-12-03T21:56:28-05:00",
+   "deadline_at": null,
+   "deadline_status": "no_deadline",
+   "unspsc_codes": [
+    "42191800"
+   ],
+   "awarded_supplier": null,
+   "awarded_value": null,
+   "matched_searches": [],
+   "url": null,
+   "url_type": "none",
+   "document_name": null
+  }
+ ]
+}

@@ -12,6 +12,7 @@
   const M = window.SecopMatching;
   const X = window.SecopExcel;
   const S = window.SecopMySearches;
+  const L = window.SecopLive;
 
   const DATA_FILES = {
     config: "data/config.json",
@@ -74,6 +75,9 @@
     shared: null,
     customCache: new Map(),
     editing: null,
+    // Resultados en vivo que reemplazan a la base en la lista; null si se ve la base.
+    live: null,
+    liveRequest: null,
     filtered: [],
     shown: 0,
     filters: null,
@@ -95,6 +99,10 @@
   // en-CA da AAAA-MM-DD; con la zona de Colombia, para el nombre del Excel.
   const isoDateFormat = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
+  });
+  // sv-SE da AAAA-MM-DD HH:MM:SS.
+  const isoDateTimeFormat = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
   const moneyFormat = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
   const integerFormat = new Intl.NumberFormat("es-CO");
@@ -375,10 +383,11 @@
     const shared = id === SHARED_ID;
     byId("own-actions").hidden = shared;
     byId("shared-actions").hidden = !shared;
+    byId("search-live").hidden = Boolean(state.live || customResult(id).error);
     let text = shared ? "Búsqueda de un enlace: «" + custom.name + "». No está guardada en este navegador. " : "Búsqueda propia: «" + custom.name + "». ";
     if (customResult(id).error) {
       text += "No se puede usar: sus sinónimos chocan con los de la página. Edítela para corregirlos.";
-    } else {
+    } else if (!state.live) {
       text += "La base trae todos los procesos vigentes, pero el histórico solo de las búsquedas guardadas: pueden faltar procesos cerrados.";
     }
     byId("search-note-text").textContent = text;
@@ -571,6 +580,187 @@
     });
   }
 
+  // --- Buscar en todo el SECOP ----------------------------------------------
+
+  /** Hora de Colombia como "AAAA-MM-DDTHH:MM:SS", comparable con las de la fuente. */
+  function colombiaNow() {
+    return isoDateTimeFormat.format(new Date()).replace(" ", "T");
+  }
+
+  /** Lo que se consulta en vivo: la búsqueda elegida y el texto libre. */
+  function liveQuery() {
+    const f = readFilters();
+    let search = null;
+    if (customDefinition(f.savedSearch)) {
+      const result = customResult(f.savedSearch);
+      if (result.error) throw new Error("La búsqueda propia tiene sinónimos que chocan con los de la página. Edítela primero.");
+      search = result.search;
+    } else if (f.savedSearch) {
+      search = M.makeSearch(state.config.searches.find(function (s) { return s.id === f.savedSearch; }), state.config.synonyms);
+    }
+    const freeText = M.parseFreeText(f.text, state.config.synonyms, f.useSynonyms);
+    const parts = [];
+    if (search) parts.push("la búsqueda «" + search.name + "»");
+    if (freeText.tokens.length) parts.push("el texto «" + f.text.trim() + "»" + (f.useSynonyms ? "" : " sin sinónimos"));
+    return {
+      search: search,
+      freeText: freeText,
+      text: parts.join(" y "),
+      // Para saber si después cambió lo que se había consultado.
+      key: JSON.stringify([search && [search.id, search.terms.map(M.termLabel), search.exclude, search.ignorePhrases, search.unspscPrefixes],
+        freeText.tokens.map(function (t) { return t.alternatives.map(function (a) { return a.term; }); })]),
+    };
+  }
+
+  function setLiveBusy(busy) {
+    for (const id of ["live-start", "live-since", "live-excluded"]) byId(id).disabled = busy;
+    byId("live-progress").hidden = !busy;
+    byId("live-progress").value = 0;
+  }
+
+  function openLiveDialog() {
+    let query = null;
+    let problem = "";
+    try {
+      query = liveQuery();
+      if (!query.text) problem = "Escriba palabras en el texto libre o elija una búsqueda, y vuelva a este botón.";
+    } catch (error) {
+      problem = error.message;
+    }
+    setLiveBusy(false);
+    byId("live-what").textContent = problem || "Se consulta " + query.text + ". Los demás filtros se aplican después, sobre lo que llegue.";
+    byId("live-start").disabled = Boolean(problem);
+    byId("live-status").textContent = "";
+    if (!byId("live-since").value) byId("live-since").value = state.config.published_since;
+    byId("live-since").max = colombiaDate(new Date());
+    byId("live-dialog").showModal();
+    byId(problem ? "live-cancel" : "live-start").focus();
+  }
+
+  function closeLiveDialog() {
+    if (state.liveRequest) state.liveRequest.abort();
+    byId("live-dialog").close();
+  }
+
+  async function runLiveSearch() {
+    const status = byId("live-status");
+    const since = byId("live-since").value;
+    const includeExcluded = byId("live-excluded").checked;
+    const now = colombiaNow();
+    const request = new AbortController();
+    let query, result;
+    try {
+      query = liveQuery();
+      const queries = L.buildQueries({
+        search: query.search, freeText: query.freeText, since: since, today: now.slice(0, 10),
+        excludedModalities: includeExcluded ? [] : state.config.excluded_modalities,
+      });
+      state.liveRequest = request;
+      setLiveBusy(true);
+      status.textContent = "Consultando datos.gov.co…";
+      result = await L.fetchAll(queries, {
+        fetch: window.fetch.bind(window),
+        signal: request.signal,
+        onProgress: function (done, total) {
+          byId("live-progress").value = done / total;
+          status.textContent = "Consultando datos.gov.co: van " + done + " de " + total + " partes, de lo más reciente a lo más antiguo.";
+        },
+      });
+      showLive(result, query, { since: since, includeExcluded: includeExcluded, now: now });
+      byId("live-dialog").close();
+      byId("results").focus();
+      window.scrollTo(0, 0);
+    } catch (error) {
+      // Al cancelar, la ventana ya se cerró y la base sigue como estaba.
+      if (error.name !== "AbortError") {
+        status.textContent = "No se pudo buscar en todo el SECOP: " + error.message.replace(/\.$/, "") + ". La base de la página sigue funcionando.";
+      }
+    } finally {
+      if (state.liveRequest === request) {
+        state.liveRequest = null;
+        setLiveBusy(false);
+      }
+    }
+  }
+
+  function showLive(result, query, options) {
+    const searches = state.config.searches.map(function (s) { return M.makeSearch(s, state.config.synonyms); });
+    const phases = new Set(state.base.map(function (p) { return p.phase; }).filter(Boolean));
+    const cleaned = L.processRows(result.rows, {
+      now: options.now, recordTypes: state.config.record_types, searches: searches, knownPhases: Array.from(phases),
+    }).map(function (p, index) { return Object.assign(p, { _index: index, _deadline: instant(p.deadline_at) }); });
+    const fields = normalizedFields(cleaned);
+    const inSearch = query.search ? new Set(matchingProcesses(query.search, cleaned).map(function (m) { return m.process; })) : null;
+    const processes = cleaned.filter(function (p) {
+      return (!inSearch || inSearch.has(p)) && M.matchFreeText(query.freeText, fields.get(p));
+    });
+    const dates = processes.map(function (p) { return p.published_at; }).filter(Boolean).sort();
+    state.live = {
+      since: options.since,
+      includeExcluded: options.includeExcluded,
+      searchedAt: options.now + "-05:00",
+      latestPublishedAt: dates[dates.length - 1] || null,
+      truncated: result.truncated,
+      oldestAt: dates[0] || null,
+      total: processes.length,
+      text: query.text,
+      key: query.key,
+      // Los filtros con que se llegó, para restaurarlos al volver a la base.
+      filters: state.live ? state.live.filters : readFilters(),
+    };
+    setProcesses(sortProcesses(processes));
+  }
+
+  /** Cambia los procesos de la lista: la base o los resultados en vivo. */
+  function setProcesses(processes) {
+    state.processes = processes;
+    state.customCache.clear();
+    fillDistinctOptions();
+    renderDates();
+    applyFilters();
+  }
+
+  function backToBase() {
+    const filters = state.live.filters;
+    state.live = null;
+    writeFilters(filters);
+    setProcesses(state.base);
+    byId("results").focus();
+    window.scrollTo(0, 0);
+  }
+
+  function renderLiveNote() {
+    const live = state.live;
+    byId("live-note").hidden = !live;
+    byId("empty-live").hidden = Boolean(live);
+    if (!live) return;
+    let changed = true;
+    try {
+      changed = liveQuery().key !== live.key;
+    } catch (error) {
+      // La búsqueda dejó de ser válida: cambió.
+    }
+    let text = "Resultados en vivo de datos.gov.co para " + live.text + ", publicados desde el " + formatDate(live.since + "T00:00:00-05:00") + ": ";
+    text += live.total ? plural(live.total, "proceso", "procesos") + "." : "no se encontró ninguno. Pruebe con otras palabras o una fecha anterior.";
+    if (live.truncated) {
+      text += " Hay más de " + integerFormat.format(L.MAX_ROWS) + " filas y solo se trajeron las publicadas más recientemente" +
+        (live.oldestAt ? ", hasta el " + formatDate(live.oldestAt) : "") + ". Para ver menos y completas, acorte las fechas.";
+    }
+    const hidden = live.total - state.filtered.length;
+    if (hidden > 0) text += " Los filtros activos ocultan " + integerFormat.format(hidden) + ".";
+    if (changed) text += " Usted cambió las palabras o la búsqueda: aquí solo se filtra lo que ya llegó. Consulte de nuevo para buscarlas en todo el SECOP.";
+    byId("live-note-text").textContent = text;
+  }
+
+  function setupLiveSearch() {
+    byId("live-excluded-text").textContent = "Incluir también: " + state.config.excluded_modalities.join(" y ");
+    document.querySelectorAll(".open-live").forEach(function (button) { button.addEventListener("click", openLiveDialog); });
+    byId("live-form").addEventListener("submit", function (event) { event.preventDefault(); runLiveSearch(); });
+    byId("live-cancel").addEventListener("click", closeLiveDialog);
+    byId("live-dialog").addEventListener("cancel", function (event) { event.preventDefault(); closeLiveDialog(); });
+    byId("live-back").addEventListener("click", backToBase);
+  }
+
   // --- Compartir ------------------------------------------------------------
 
   function share() {
@@ -584,7 +774,7 @@
       return;
     }
     openTextDialog("Compartir", "Quien abra este enlace verá estos filtros" + (customDefinition(f.savedSearch) ? " y esta búsqueda" : "") +
-      ", con los datos de ese día. No se le guarda nada hasta que lo decida.", location.href.split("#")[0] + link.hash, false);
+      ", con los datos de ese día" + (state.live ? ", en la base y no en vivo" : "") + ". No se le guarda nada hasta que lo decida.", location.href.split("#")[0] + link.hash, false);
   }
 
   function clearHash() {
@@ -675,6 +865,17 @@
     return Array.from(values).sort(function (a, b) { return a.localeCompare(b, "es"); });
   }
 
+  /** Departamentos y modalidades de los procesos que se ven, sin perder lo elegido. */
+  function fillDistinctOptions() {
+    for (const id of ["department", "modality"]) {
+      const select = byId(id);
+      const value = select.value;
+      while (select.options.length > 1) select.remove(1);
+      addOptions(select, distinct(id).map(function (v) { return { value: v, text: v }; }));
+      setOption(id, value);
+    }
+  }
+
   function buildControls() {
     const labels = state.config.columns.labels;
     refreshSearchOptions("");
@@ -682,8 +883,7 @@
       Object.keys(STATUS_ORDER).map(function (key) { return { value: key, text: labels.deadline_status[key] }; }));
     addChecks(byId("record-type-group"), "record_type",
       Object.keys(labels.record_type).map(function (key) { return { value: key, text: labels.record_type[key] }; }));
-    addOptions(byId("department"), distinct("department").map(function (v) { return { value: v, text: v }; }));
-    addOptions(byId("modality"), distinct("modality").map(function (v) { return { value: v, text: v }; }));
+    fillDistinctOptions();
     const linkLabels = [];
     for (const key of Object.keys(labels.url_type)) {
       if (linkLabels.indexOf(labels.url_type[key]) < 0) linkLabels.push(labels.url_type[key]);
@@ -699,11 +899,7 @@
     sourceLine.appendChild(h("a", { href: source.license_url, rel: "noopener noreferrer license", target: "_blank", text: source.license }));
     sourceLine.appendChild(document.createTextNode(". Los archivos descargables citan la misma fuente y licencia."));
 
-    byId("data-dates").textContent =
-      "Datos del " + formatDateTime(state.payload.generated_at) +
-      " · publicación más reciente incluida: " + formatDateTime(state.status.latest_published_at) +
-      " (hora de Colombia)";
-    renderStaleWarning();
+    renderDates();
     const failures = state.status.link_lookup_failures || [];
     if (failures.length) {
       const warning = byId("link-warning");
@@ -744,8 +940,19 @@
     setupFiltersToggle();
     setupDownloadMenu();
     setupMySearches();
+    setupLiveSearch();
     renderStoreProblem();
     openLink();
+  }
+
+  function renderDates() {
+    const live = state.live;
+    byId("data-dates").textContent =
+      (live ? "Consulta en vivo del " : "Datos del ") + formatDateTime(live ? live.searchedAt : state.payload.generated_at) +
+      " · publicación más reciente incluida: " + formatDateTime(live ? live.latestPublishedAt : state.status.latest_published_at) +
+      " (hora de Colombia)";
+    if (live) byId("stale-warning").hidden = true;
+    else renderStaleWarning();
   }
 
   /** Aviso si la última actualización tiene más de 48 horas (SPEC sección 6). */
@@ -886,6 +1093,7 @@
     renderSynonymsNote(query, f.useSynonyms);
     renderExcludeNote(excludeQuery, excluded);
     renderSearchNote(f.savedSearch);
+    renderLiveNote();
     renderActiveCounts(f, excludeQuery);
     renderMore(false);
   }
@@ -938,6 +1146,12 @@
   function describeFilters(f, query, excludeQuery, excludedCount) {
     const labels = state.config.columns.labels;
     const parts = [];
+    const live = state.live;
+    if (live) {
+      parts.push("Consulta en vivo a datos.gov.co para " + live.text + ", publicados desde el " + live.since +
+        (live.includeExcluded ? ", con todas las modalidades" : "") +
+        (live.truncated ? " (había más de " + L.MAX_ROWS + " filas; solo las más recientes)" : ""));
+    }
     if (f.savedSearch) parts.push(describeSearch(f.savedSearch));
     if (query.tokens.length) {
       let text = "Texto: «" + f.text.trim() + "»";
@@ -965,7 +1179,7 @@
     if (f.deadlineFrom || f.deadlineTo) parts.push("Cierre: " + rangeText(f.deadlineFrom, f.deadlineTo));
     if (f.publishedFrom || f.publishedTo) parts.push("Publicación: " + rangeText(f.publishedFrom, f.publishedTo));
     if (!parts.length) return null;
-    return parts.join("; ") + ". Vigencia recalculada al abrir la página: " + dateTimeFormat.format(new Date(state.loadedAt)) + " (hora de Colombia).";
+    return parts.join("; ") + ". Vigencia calculada con la hora de " + (live ? "la consulta: " + formatDateTime(live.searchedAt) : "apertura de la página: " + dateTimeFormat.format(new Date(state.loadedAt))) + " (hora de Colombia).";
   }
 
   /** Una búsqueda propia se describe completa: el Excel no la trae en otra parte. */
@@ -1260,9 +1474,9 @@
         processes: processes,
         config: state.config,
         info: {
-          generatedAt: state.payload.generated_at,
-          sourceLastModified: state.payload.source && state.payload.source.source_last_modified,
-          latestPublishedAt: state.status.latest_published_at,
+          generatedAt: state.live ? state.live.searchedAt : state.payload.generated_at,
+          sourceLastModified: state.live ? null : state.payload.source && state.payload.source.source_last_modified,
+          latestPublishedAt: state.live ? state.live.latestPublishedAt : state.status.latest_published_at,
           filters: describeFilters(state.filters, state.query, state.excludeQuery, state.excludedCount),
         },
       });
@@ -1291,6 +1505,7 @@
   window.SecopApp = {
     get loadedAt() { return state.loadedAt; },
     get resultCount() { return state.filtered.length; },
+    get resultIds() { return state.filtered.map(function (p) { return p.process_id; }); },
     get excludedCount() { return state.excludedCount; },
     colombiaDate: colombiaDate,
   };
