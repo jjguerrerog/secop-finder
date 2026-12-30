@@ -424,6 +424,7 @@
     validateSynonymGroups: validateSynonymGroups,
     expandSynonyms: expandSynonyms,
     makeSearch: makeSearch,
+    termLabel: termLabel,
     matchSearch: matchSearch,
     matchProcess: matchProcess,
     splitFreeText: splitFreeText,

@@ -5,31 +5,33 @@ Actualizado: 2026-12-30, tarde (hora de Colombia) · Tarea: 6, versión 0.6, Mis
 ## Hecho
 
 - El usuario aprobó la tarea 5 el 2026-12-29, después de probar la página en su celular. No ha probado la página pública en un PC.
-- Tarea 6, parte A: exclusión separada por comas (Python, JavaScript y casos comunes), README sin hora fija y acciones de GitHub con Node.js 24.
+- Tarea 6, parte A: exclusión separada por comas (Python, JavaScript y casos comunes), README sin hora fija y acciones de GitHub con Node.js 24. Publicada (ejecución 52841351297).
+- Parte B: Mis búsquedas y Compartir (`site/my-searches.js`, `tests/js/my-searches.test.mjs`, `tests/test_my_searches.py`). Probada en Edge a 360 y 1280 px con el servidor local; todavía sin publicar.
 
 ## En curso
 
-Publicación de la parte A con `refresh.yml` y parte B (Mis búsquedas y Compartir).
+Parte C: `site/live-search.js` (consultas a la API y limpieza) y su interfaz en `site/app.js`.
 
 ## Siguiente paso
 
-Comprobar la publicación y seguir con la parte B de `docs/tasks/task-06.md`:
-
-```bat
-gh run list --workflow refresh.yml --limit 3
-```
+Terminar la parte C de `docs/tasks/task-06.md`, publicar con `refresh.yml` y escribir `docs/reports/task-06.md`.
 
 ## Decisiones
 
 - Una parte sin comillas es una frase cuya última palabra vale como prefijo. Lo que va entre comillas es siempre su propia parte.
+- El límite de 50 palabras y 100 caracteres de los enlaces también vale en el formulario, para que todo lo guardado se pueda compartir.
+- El YAML se exporta como un archivo completo que carga con `load_config`; para `searches.yml` se pegan solo los bloques que indica.
 
 ## Problemas y hallazgos
 
 - La conexión del dueño puede ser lenta y con datos limitados: ver "Conexión del dueño" en la tarea 6.
+- GitHub rechazó un push por la protección de correo privado de la cuenta. Los commits nuevos usan la dirección `noreply` de GitHub, sin cambiar la configuración de git.
 
 ## Cómo verificar
 
 ```bat
 micromamba run -r D:\micromamba -n secop python -m pytest --basetemp <carpeta propia>
 micromamba run -r D:\micromamba -n secop node --test "tests/js/*.test.mjs"
+set PYTHONPATH=src
+micromamba run -r D:\micromamba -n secop python scripts/browser_check_searches.py --width 360 --output %TEMP%\busquedas.json
 ```

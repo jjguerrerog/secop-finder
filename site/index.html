@@ -78,10 +78,11 @@
 
           <div class="panel-grid">
             <div class="field">
-              <label for="saved-search">Búsqueda guardada</label>
-              <select id="saved-search" name="saved_search">
-                <option value="">Todas</option>
-              </select>
+              <label for="saved-search">Búsqueda</label>
+              <div class="search-row">
+                <select id="saved-search" name="saved_search"></select>
+                <button type="button" class="button button-secondary" id="create-search">Crear búsqueda</button>
+              </div>
             </div>
 
             <fieldset class="field checks" id="deadline-status-group">
@@ -146,6 +147,7 @@
 
           <div class="form-actions">
             <button type="button" id="clear-filters" class="button button-secondary">Limpiar filtros</button>
+            <button type="button" id="share" class="button button-secondary">Compartir</button>
           </div>
         </div>
       </form>
@@ -155,6 +157,22 @@
       <span id="exclude-note-text" aria-live="polite"></span>
       <button type="button" class="button button-secondary button-compact" id="exclude-clear">Quitar exclusión</button>
     </p>
+
+    <p class="notice notice-warning" id="link-problem" role="status" hidden></p>
+    <p class="notice notice-warning" id="store-problem" role="status" hidden></p>
+
+    <div class="search-note" id="search-note" hidden>
+      <p id="search-note-text" aria-live="polite"></p>
+      <p class="note-actions" id="own-actions">
+        <button type="button" class="button button-secondary button-compact" id="edit-search">Editar</button>
+        <button type="button" class="button button-secondary button-compact" id="duplicate-search">Duplicar</button>
+        <button type="button" class="button button-secondary button-compact" id="export-search">Exportar</button>
+        <button type="button" class="button button-secondary button-compact" id="delete-search">Borrar</button>
+      </p>
+      <p class="note-actions" id="shared-actions">
+        <button type="button" class="button button-compact" id="save-shared">Guardar en Mis búsquedas</button>
+      </p>
+    </div>
 
     <section aria-labelledby="results-title" id="results" tabindex="-1">
       <h2 id="results-title" class="visually-hidden">Resultados</h2>
@@ -176,12 +194,75 @@
     <div class="wrap">
       <p id="source-line">Fuente: Agencia Nacional de Contratación Pública, Colombia Compra Eficiente, en datos.gov.co. Licencia CC BY-SA 4.0.</p>
       <p>La vigencia se recalcula al abrir la página, con la hora actual de Colombia. Un proceso puede cambiar después de la última actualización: confirme siempre en el portal del SECOP II antes de presentar una oferta.</p>
-      <p>Esta página no es oficial ni está afiliada a Colombia Compra Eficiente. No usa cuentas ni guarda datos personales.</p>
+      <p>Esta página no es oficial ni está afiliada a Colombia Compra Eficiente. No usa cuentas ni guarda datos personales. Las búsquedas que usted crea quedan solo en este navegador.</p>
     </div>
   </footer>
 
+  <dialog class="dialog" id="search-dialog" aria-labelledby="search-dialog-title">
+    <form id="search-form" novalidate>
+      <h2 id="search-dialog-title">Crear búsqueda</h2>
+      <div class="field" id="start-from-field">
+        <label for="start-from">Empezar desde</label>
+        <select id="start-from"></select>
+      </div>
+      <div class="field">
+        <label for="search-name">Nombre</label>
+        <input type="text" id="search-name" autocomplete="off" maxlength="100" aria-describedby="error-name">
+        <p class="field-error" id="error-name" hidden></p>
+      </div>
+      <div class="field">
+        <label for="search-include">Palabras por incluir</label>
+        <textarea id="search-include" rows="3" spellcheck="false" aria-describedby="include-help error-include"></textarea>
+        <p class="help" id="include-help">Separe con comas; basta con que aparezca una. Aquí las palabras se buscan completas: <strong>puente</strong> no encuentra «puentes». Con un * al final vale como comienzo: <strong>puente*</strong> encuentra «puente» y «puentes». Ejemplo: puente*, estudio de suelos.</p>
+        <p class="field-error" id="error-include" hidden></p>
+      </div>
+      <details class="more-filters" id="advanced">
+        <summary>Opciones avanzadas</summary>
+        <div class="field">
+          <label for="search-exclude">Palabras por excluir</label>
+          <textarea id="search-exclude" rows="2" spellcheck="false" aria-describedby="search-exclude-help error-exclude"></textarea>
+          <p class="help" id="search-exclude-help">Si aparece alguna, el proceso no entra. Separe con comas; el * funciona igual.</p>
+          <p class="field-error" id="error-exclude" hidden></p>
+        </div>
+        <div class="field">
+          <label for="search-ignore">Frases por ignorar</label>
+          <textarea id="search-ignore" rows="2" spellcheck="false" aria-describedby="ignore-help error-ignore_phrases"></textarea>
+          <p class="help" id="ignore-help">No cuentan como coincidencia, pero no sacan el proceso si hay otra. Ejemplo: si busca puente*, puede ignorar «puente grúa».</p>
+          <p class="field-error" id="error-ignore_phrases" hidden></p>
+        </div>
+        <label class="check"><input type="checkbox" id="search-use-synonyms" checked> Usar sinónimos</label>
+        <div class="field">
+          <label for="search-synonyms">Sinónimos propios</label>
+          <textarea id="search-synonyms" rows="2" spellcheck="false" aria-describedby="synonyms-help error-synonyms"></textarea>
+          <p class="help" id="synonyms-help">Un grupo por renglón, con sus palabras separadas por comas. Ejemplo: puente*, viaducto*. Se suman a los sinónimos de la página.</p>
+          <p class="field-error" id="error-synonyms" hidden></p>
+        </div>
+      </details>
+      <div class="preview-box">
+        <p id="preview-total" aria-live="polite"></p>
+        <ul id="preview-terms"></ul>
+      </div>
+      <p class="dialog-actions">
+        <button type="submit" class="button button-primary">Guardar</button>
+        <button type="button" class="button button-secondary" id="search-cancel">Cancelar</button>
+      </p>
+    </form>
+  </dialog>
+
+  <dialog class="dialog" id="text-dialog" aria-labelledby="text-dialog-title">
+    <h2 id="text-dialog-title"></h2>
+    <p class="help" id="text-dialog-help"></p>
+    <textarea id="text-dialog-value" readonly spellcheck="false" aria-labelledby="text-dialog-title"></textarea>
+    <p class="help" id="text-dialog-status" aria-live="polite"></p>
+    <p class="dialog-actions">
+      <button type="button" class="button button-primary" id="text-dialog-copy">Copiar</button>
+      <button type="button" class="button button-secondary" id="text-dialog-close">Cerrar</button>
+    </p>
+  </dialog>
+
   <script src="matching.js"></script>
   <script src="excel.js"></script>
+  <script src="my-searches.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

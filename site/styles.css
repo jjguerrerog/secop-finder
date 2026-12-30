@@ -406,8 +406,10 @@ fieldset {
 }
 
 input[type="search"],
+input[type="text"],
 input[type="number"],
 input[type="date"],
+textarea,
 select {
   width: 100%;
   min-height: 44px;
@@ -538,7 +540,22 @@ input[type="search"] {
 }
 
 .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
+}
+
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-row > select {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
 }
 
 /* Botones */
@@ -671,6 +688,108 @@ input[type="search"] {
 
 .exclude-note[hidden] {
   display: none;
+}
+
+/* Búsqueda propia o compartida en uso */
+
+.search-note {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.search-note[hidden] {
+  display: none;
+}
+
+.search-note p {
+  margin: 0;
+}
+
+.search-note .note-actions,
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.search-note .note-actions[hidden] {
+  display: none;
+}
+
+/* Ventanas: formulario de búsquedas, enlace y YAML */
+
+.dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog h2 {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.dialog .field {
+  margin-bottom: 12px;
+}
+
+.dialog .field[hidden] {
+  display: none;
+}
+
+textarea {
+  resize: vertical;
+}
+
+#text-dialog-value {
+  margin-top: 8px;
+  font: 0.875rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+[aria-invalid="true"] {
+  border-color: var(--error-text);
+}
+
+.field-error {
+  margin: 4px 0 0;
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+.preview-box {
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+
+.preview-box p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.preview-box ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
 }
 
 /* Resultados */

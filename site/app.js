@@ -11,6 +11,7 @@
 
   const M = window.SecopMatching;
   const X = window.SecopExcel;
+  const S = window.SecopMySearches;
 
   const DATA_FILES = {
     config: "data/config.json",
@@ -39,6 +40,20 @@
   const DAY_MS = 24 * HOUR_MS;
   const STALE_AFTER_MS = 48 * HOUR_MS;
   const NARROW_QUERY = "(max-width: 759px)";
+  // Valor del selector para la búsqueda que llegó en un enlace, sin guardar.
+  const SHARED_ID = "link:shared";
+  const STORE_PROBLEMS = {
+    blocked: "Este navegador no permite guardar búsquedas. Las que cree funcionan hasta que cierre la página.",
+    full: "El espacio de este navegador está lleno y no se pudo guardar. La búsqueda funciona hasta que cierre la página; expórtela para no perderla.",
+    damaged: "Una o más de sus búsquedas guardadas en este navegador estaban dañadas y no se pudieron leer. El resto de la página funciona igual.",
+    newer: "Sus búsquedas se guardaron con una versión más nueva de la página y aquí no se pueden leer; no se borraron. Recargue la página.",
+  };
+  const LINK_PROBLEMS = {
+    damaged: "El enlace compartido está dañado o incompleto, así que no se aplicó. Pida que se lo envíen de nuevo.",
+    too_long: "El enlace compartido es demasiado largo, así que no se aplicó.",
+    version: "El enlace compartido es de otra versión de la página, así que no se aplicó. Recargue la página o pida un enlace nuevo.",
+    synonyms: "La búsqueda del enlace tiene sinónimos que chocan con los de la página, así que no se aplicó.",
+  };
   const SVG_NS = "http://www.w3.org/2000/svg";
   // Ícono de documento (hoja con esquina doblada y renglones), 24×24.
   const DOCUMENT_ICON_PATHS = [
@@ -53,7 +68,12 @@
     payload: null,
     processes: [],
     searchNames: new Map(),
-    normalized: null,
+    normalized: new WeakMap(),
+    base: [],
+    store: null,
+    shared: null,
+    customCache: new Map(),
+    editing: null,
     filtered: [],
     shown: 0,
     filters: null,
@@ -235,13 +255,24 @@
     state.loadedAt = now;
     state.config.searches.forEach(function (s) { state.searchNames.set(s.id, s.name); });
     state.priorityPatterns = M.compilePriority(state.config.document_priority);
-    state.processes = state.payload.processes.map(function (process, index) {
+    state.base = sortProcesses(state.payload.processes.map(function (process, index) {
       const deadline = instant(process.deadline_at);
       let status = process.deadline_status;
       if (status === "open" && deadline && deadline.getTime() <= now) status = "closed";
       return Object.assign({}, process, { deadline_status: status, _index: index, _deadline: deadline });
-    });
-    state.processes.sort(function (a, b) {
+    }));
+    state.processes = state.base;
+    let storage = null;
+    try {
+      storage = window.localStorage;
+    } catch (error) {
+      // El navegador lo bloquea: las búsquedas quedan en memoria.
+    }
+    state.store = S.createStore(storage, state.config.synonyms);
+  }
+
+  function sortProcesses(processes) {
+    return processes.sort(function (a, b) {
       const rank = STATUS_ORDER[a.deadline_status] - STATUS_ORDER[b.deadline_status];
       if (rank) return rank;
       if (a.deadline_status === "open") {
@@ -252,14 +283,374 @@
     });
   }
 
-  function normalizedFields() {
-    if (!state.normalized) {
-      state.normalized = new Map();
-      for (const p of state.processes) {
+  function normalizedFields(processes) {
+    for (const p of processes) {
+      if (!state.normalized.has(p)) {
         state.normalized.set(p, [p.title, p.description, p.entity, p.reference].map(M.normalizeText));
       }
     }
     return state.normalized;
+  }
+
+  // --- Mis búsquedas --------------------------------------------------------
+
+  /** Definición propia o del enlace; null si `id` es de una búsqueda guardada. */
+  function customDefinition(id) {
+    if (id === SHARED_ID) return state.shared;
+    return state.store.get(id);
+  }
+
+  /**
+   * Búsqueda lista y procesos de `state.processes` que la cumplen.
+   * {search, matches} o {error}, si sus sinónimos chocan con los de la página.
+   */
+  function customResult(id) {
+    if (state.customCache.has(id)) return state.customCache.get(id);
+    let result;
+    try {
+      const search = S.compile(customDefinition(id), state.config.synonyms, id);
+      result = { search: search, matches: new Set(matchingProcesses(search, state.processes).map(function (m) { return m.process; })) };
+    } catch (error) {
+      result = { search: null, matches: new Set(), error: error };
+    }
+    state.customCache.set(id, result);
+    return result;
+  }
+
+  function matchingProcesses(search, processes) {
+    const fields = normalizedFields(processes);
+    const found = [];
+    for (const p of processes) {
+      const match = M.matchSearch(search, fields.get(p).slice(0, 2), (p.unspsc_codes || []).map(M.stripUnspscPrefix));
+      if (match) found.push({ process: p, labels: match.labels });
+    }
+    return found;
+  }
+
+  function searchName(id) {
+    const custom = customDefinition(id);
+    return custom ? custom.name : state.searchNames.get(id) || id;
+  }
+
+  function takenNames(exceptId) {
+    return state.config.searches.map(function (s) { return s.name; })
+      .concat(state.store.list().filter(function (s) { return s.id !== exceptId; }).map(function (s) { return s.name; }));
+  }
+
+  /** Llena el selector: guardadas, propias y la del enlace, en grupos aparte. */
+  function refreshSearchOptions(selected) {
+    const select = byId("saved-search");
+    const keep = selected === undefined ? select.value : selected;
+    select.textContent = "";
+    select.appendChild(h("option", { value: "", text: "Todos los procesos" }));
+    const group = function (text, items) {
+      if (!items.length) return;
+      select.appendChild(h("optgroup", { label: text }, items.map(function (s) { return h("option", { value: s.id, text: s.name }); })));
+    };
+    group("Guardadas", state.config.searches);
+    group("Mis búsquedas", state.store.list());
+    if (state.shared) group("Del enlace", [{ id: SHARED_ID, name: state.shared.name }]);
+    select.value = keep;
+    if (select.selectedIndex < 0) select.value = "";
+  }
+
+  function searchesChanged(selected) {
+    state.customCache.clear();
+    refreshSearchOptions(selected);
+    renderStoreProblem();
+    applyFilters();
+  }
+
+  function renderStoreProblem() {
+    const text = STORE_PROBLEMS[state.store.problem];
+    byId("store-problem").hidden = !text;
+    byId("store-problem").textContent = text || "";
+  }
+
+  /** Aviso y acciones de la búsqueda propia o compartida que está en uso. */
+  function renderSearchNote(id) {
+    const custom = id ? customDefinition(id) : null;
+    byId("search-note").hidden = !custom;
+    if (!custom) return;
+    const shared = id === SHARED_ID;
+    byId("own-actions").hidden = shared;
+    byId("shared-actions").hidden = !shared;
+    let text = shared ? "Búsqueda de un enlace: «" + custom.name + "». No está guardada en este navegador. " : "Búsqueda propia: «" + custom.name + "». ";
+    if (customResult(id).error) {
+      text += "No se puede usar: sus sinónimos chocan con los de la página. Edítela para corregirlos.";
+    } else {
+      text += "La base trae todos los procesos vigentes, pero el histórico solo de las búsquedas guardadas: pueden faltar procesos cerrados.";
+    }
+    byId("search-note-text").textContent = text;
+  }
+
+  function fillSearchForm(definition) {
+    byId("search-name").value = definition.name;
+    byId("search-include").value = S.joinList(definition.include);
+    byId("search-exclude").value = S.joinList(definition.exclude);
+    byId("search-ignore").value = S.joinList(definition.ignore_phrases);
+    byId("search-synonyms").value = S.joinGroups(definition.synonyms);
+    byId("search-use-synonyms").checked = definition.use_synonyms !== false;
+    state.editing.unspscPrefixes = definition.unspsc_prefixes || [];
+    byId("advanced").open = Boolean(definition.exclude.length || definition.ignore_phrases.length ||
+      definition.synonyms.length || definition.use_synonyms === false);
+  }
+
+  function readSearchForm() {
+    return {
+      name: byId("search-name").value,
+      include: S.splitList(byId("search-include").value),
+      exclude: S.splitList(byId("search-exclude").value),
+      ignore_phrases: S.splitList(byId("search-ignore").value),
+      synonyms: S.splitGroups(byId("search-synonyms").value),
+      unspsc_prefixes: state.editing.unspscPrefixes,
+      use_synonyms: byId("search-use-synonyms").checked,
+    };
+  }
+
+  /** Abre el formulario. `id`: la que se edita; null al crear o duplicar. */
+  function openSearchForm(title, definition, id, chooseStart) {
+    state.editing = { id: id, unspscPrefixes: [] };
+    byId("search-dialog-title").textContent = title;
+    byId("start-from-field").hidden = !chooseStart;
+    const start = byId("start-from");
+    start.textContent = "";
+    start.appendChild(h("option", { value: "", text: "Cero" }));
+    addOptions(start, state.config.searches.map(function (s) { return { value: s.id, text: "Copia de " + s.name }; }));
+    fillSearchForm(definition);
+    showFieldErrors([]);
+    state.editing.initial = JSON.stringify(readSearchForm());
+    renderPreview();
+    byId("search-dialog").showModal();
+    byId("search-dialog").scrollTop = 0;
+    byId("search-name").focus();
+  }
+
+  const EMPTY_DEFINITION = { name: "", include: [], exclude: [], ignore_phrases: [], synonyms: [], unspsc_prefixes: [], use_synonyms: true };
+
+  function showFieldErrors(errors) {
+    const inputs = { name: "search-name", include: "search-include", exclude: "search-exclude", ignore_phrases: "search-ignore", synonyms: "search-synonyms" };
+    let first = null;
+    for (const field of Object.keys(inputs)) {
+      const messages = errors.filter(function (e) { return e.field === field; }).map(function (e) { return e.message; });
+      const box = byId("error-" + field);
+      box.hidden = !messages.length;
+      box.textContent = messages.join(" ");
+      byId(inputs[field]).setAttribute("aria-invalid", String(messages.length > 0));
+      if (messages.length && field !== "name" && field !== "include") byId("advanced").open = true;
+      if (messages.length && !first) first = byId(inputs[field]);
+    }
+    return first;
+  }
+
+  /** Cuántos procesos de la base cumplen lo escrito, y cuántos por cada palabra. */
+  function renderPreview() {
+    const total = byId("preview-total");
+    const list = byId("preview-terms");
+    list.textContent = "";
+    const raw = readSearchForm();
+    if (!raw.include.length && !raw.unspsc_prefixes.length) {
+      total.textContent = "Escriba palabras por incluir para ver cuántos procesos de la base las tienen.";
+      return;
+    }
+    const checked = S.validateDefinition(Object.assign(raw, { name: raw.name.trim() ? raw.name : "-" }), state.config.synonyms);
+    if (!checked.definition) {
+      total.textContent = checked.errors.map(function (e) { return e.message; }).join(" ");
+      return;
+    }
+    const search = S.compile(checked.definition, state.config.synonyms, "preview");
+    const found = matchingProcesses(search, state.base);
+    const counts = new Map(search.terms.map(function (t) { return [M.termLabel(t), 0]; })
+      .concat(search.unspscPrefixes.map(function (p) { return [p, 0]; })));
+    for (const match of found) for (const text of match.labels) counts.set(text, counts.get(text) + 1);
+    total.textContent = found.length === 1 ? "1 proceso de la base cumple esta búsqueda." :
+      integerFormat.format(found.length) + " procesos de la base cumplen esta búsqueda.";
+    for (const [text, count] of counts) list.appendChild(h("li", { text: text + ": " + integerFormat.format(count) }));
+  }
+
+  function submitSearchForm() {
+    const checked = S.validateDefinition(readSearchForm(), state.config.synonyms);
+    const errors = checked.errors.slice();
+    const name = S.nameKey(byId("search-name").value);
+    if (name && takenNames(state.editing.id).some(function (n) { return S.nameKey(n) === name; })) {
+      errors.push({ field: "name", message: "Ya hay una búsqueda con ese nombre. Escriba otro." });
+    }
+    const first = showFieldErrors(errors);
+    if (first) {
+      first.focus();
+      return;
+    }
+    const saved = state.store.save(checked.definition, state.editing.id);
+    byId("search-dialog").close();
+    searchesChanged(saved.id);
+  }
+
+  function closeSearchForm() {
+    if (JSON.stringify(readSearchForm()) !== state.editing.initial && !window.confirm("¿Cerrar sin guardar los cambios?")) return;
+    byId("search-dialog").close();
+  }
+
+  /** Ventana con un texto para copiar (enlace o YAML). */
+  function openTextDialog(title, help, value, multiline) {
+    byId("text-dialog-title").textContent = title;
+    byId("text-dialog-help").textContent = help;
+    const area = byId("text-dialog-value");
+    area.value = value;
+    area.rows = multiline ? 12 : 4;
+    byId("text-dialog-status").textContent = "";
+    byId("text-dialog").showModal();
+    byId("text-dialog-copy").focus();
+  }
+
+  function setupMySearches() {
+    const selected = function () { return byId("saved-search").value; };
+    byId("create-search").addEventListener("click", function () {
+      openSearchForm("Crear búsqueda", EMPTY_DEFINITION, null, true);
+    });
+    byId("start-from").addEventListener("change", function () {
+      const source = state.config.searches.find(function (s) { return s.id === byId("start-from").value; });
+      fillSearchForm(source ? S.copyOf(source, takenNames(null)) : EMPTY_DEFINITION);
+      showFieldErrors([]);
+      renderPreview();
+    });
+    byId("edit-search").addEventListener("click", function () {
+      openSearchForm("Editar búsqueda", state.store.get(selected()), selected(), false);
+    });
+    byId("duplicate-search").addEventListener("click", function () {
+      openSearchForm("Duplicar búsqueda", S.copyOf(state.store.get(selected()), takenNames(null)), null, false);
+    });
+    byId("delete-search").addEventListener("click", function () {
+      if (!window.confirm("¿Borrar «" + searchName(selected()) + "» de este navegador? No se puede deshacer.")) return;
+      state.store.remove(selected());
+      searchesChanged("");
+      byId("saved-search").focus();
+    });
+    byId("export-search").addEventListener("click", function () {
+      openTextDialog("Exportar como YAML", "Para agregarla a las búsquedas de la página, pegue los bloques indicados en config/searches.yml.",
+        S.toYaml(state.store.get(selected()), state.config), true);
+    });
+    byId("save-shared").addEventListener("click", function () {
+      const saved = state.store.save(S.copyOf(state.shared, takenNames(null)), null);
+      state.shared = null;
+      clearHash();
+      searchesChanged(saved.id);
+      byId("edit-search").focus();
+    });
+    const form = byId("search-form");
+    const update = debounce(function () { if (byId("search-dialog").open) renderPreview(); }, 300);
+    form.addEventListener("input", function (event) {
+      if (event.target.id === "start-from") return;
+      // El error de un campo se quita al corregirlo; al guardar se revisa todo.
+      event.target.removeAttribute("aria-invalid");
+      const error = event.target.parentElement.querySelector(".field-error");
+      if (error) error.hidden = true;
+      update();
+    });
+    form.addEventListener("submit", function (event) { event.preventDefault(); submitSearchForm(); });
+    byId("search-cancel").addEventListener("click", closeSearchForm);
+    byId("search-dialog").addEventListener("cancel", function (event) { event.preventDefault(); closeSearchForm(); });
+    byId("text-dialog-close").addEventListener("click", function () { byId("text-dialog").close(); });
+    byId("text-dialog-copy").addEventListener("click", function () {
+      const status = byId("text-dialog-status");
+      copyText(byId("text-dialog-value").value).then(function () {
+        status.textContent = "Copiado.";
+      }, function () {
+        byId("text-dialog-value").select();
+        status.textContent = "No se pudo copiar; el texto quedó seleccionado para que lo copie.";
+      });
+    });
+    byId("share").addEventListener("click", share);
+    // Otra pestaña cambió las búsquedas guardadas.
+    window.addEventListener("storage", function (event) {
+      if (event.key !== S.STORAGE_KEY && event.key !== null) return;
+      state.store.reload();
+      searchesChanged();
+    });
+    window.addEventListener("hashchange", function () {
+      if (openLink()) applyFilters();
+    });
+  }
+
+  // --- Compartir ------------------------------------------------------------
+
+  function share() {
+    const f = readFilters();
+    const all = Object.keys(STATUS_ORDER).length;
+    if (f.deadlineStatus.length === all) delete f.deadlineStatus;
+    if (f.recordType.length === Object.keys(state.config.columns.labels.record_type).length) delete f.recordType;
+    const link = S.encodeLink(f, customDefinition(f.savedSearch));
+    if (link.error) {
+      openTextDialog("Compartir", "La búsqueda o el texto son demasiado largos para un enlace. Use menos palabras.", "", false);
+      return;
+    }
+    openTextDialog("Compartir", "Quien abra este enlace verá estos filtros" + (customDefinition(f.savedSearch) ? " y esta búsqueda" : "") +
+      ", con los datos de ese día. No se le guarda nada hasta que lo decida.", location.href.split("#")[0] + link.hash, false);
+  }
+
+  function clearHash() {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+
+  /** Aplica el enlace de la dirección, si lo hay. true si cambió los filtros. */
+  function openLink() {
+    const link = S.decodeLink(location.hash, state.config.synonyms);
+    if (!link) return false;
+    const box = byId("link-problem");
+    const fail = function (text) {
+      box.textContent = text;
+      box.hidden = false;
+    };
+    box.hidden = true;
+    if (link.error) {
+      fail(LINK_PROBLEMS[link.error]);
+      return false;
+    }
+    state.shared = link.definition;
+    state.customCache.delete(SHARED_ID);
+    const filters = Object.assign({}, link.filters);
+    if (link.definition) filters.savedSearch = SHARED_ID;
+    refreshSearchOptions("");
+    if (filters.savedSearch && !link.definition && !state.searchNames.has(filters.savedSearch)) {
+      fail("La búsqueda guardada de este enlace ya no existe en la página. Los demás filtros sí se aplicaron.");
+      delete filters.savedSearch;
+    }
+    writeFilters(filters);
+    return true;
+  }
+
+  /** Agrega la opción si no está: los datos de hoy pueden no traerla. */
+  function setOption(id, value) {
+    const select = byId(id);
+    if (value && !Array.from(select.options).some(function (o) { return o.value === value; })) {
+      select.appendChild(h("option", { value: value, text: value }));
+    }
+    select.value = value || "";
+  }
+
+  /** Lo contrario de readFilters; lo que falte queda como al abrir la página. */
+  function writeFilters(f) {
+    byId("filters").reset();
+    byId("q").value = f.text || "";
+    byId("exclude").value = f.exclude || "";
+    byId("use-synonyms").checked = f.useSynonyms !== false;
+    byId("saved-search").value = f.savedSearch || "";
+    if (byId("saved-search").selectedIndex < 0) byId("saved-search").value = "";
+    const lists = { deadline_status: f.deadlineStatus, record_type: f.recordType };
+    for (const name of Object.keys(lists)) {
+      document.querySelectorAll("input[name=" + name + "]").forEach(function (input) {
+        input.checked = !lists[name] || lists[name].indexOf(input.value) >= 0;
+      });
+    }
+    setOption("department", f.department);
+    setOption("modality", f.modality);
+    setOption("link-type", f.linkType);
+    const number = function (value) { return value === null || value === undefined ? "" : String(value); };
+    byId("price-min").value = number(f.priceMin);
+    byId("price-max").value = number(f.priceMax);
+    byId("deadline-from").value = f.deadlineFrom || "";
+    byId("deadline-to").value = f.deadlineTo || "";
+    byId("published-from").value = f.publishedFrom || "";
+    byId("published-to").value = f.publishedTo || "";
   }
 
   // --- Controles ------------------------------------------------------------
@@ -286,7 +677,7 @@
 
   function buildControls() {
     const labels = state.config.columns.labels;
-    addOptions(byId("saved-search"), state.config.searches.map(function (s) { return { value: s.id, text: s.name }; }));
+    refreshSearchOptions("");
     addChecks(byId("deadline-status-group"), "deadline_status",
       Object.keys(STATUS_ORDER).map(function (key) { return { value: key, text: labels.deadline_status[key] }; }));
     addChecks(byId("record-type-group"), "record_type",
@@ -333,6 +724,12 @@
     form.addEventListener("submit", function (event) { event.preventDefault(); applyFilters(); });
     byId("clear-filters").addEventListener("click", function () {
       form.reset();
+      clearHash();
+      byId("link-problem").hidden = true;
+      if (state.shared) {
+        state.shared = null;
+        refreshSearchOptions("");
+      }
       applyFilters();
       byId("q").focus();
     });
@@ -346,6 +743,9 @@
     byId("download-filtered").addEventListener("click", downloadFiltered);
     setupFiltersToggle();
     setupDownloadMenu();
+    setupMySearches();
+    renderStoreProblem();
+    openLink();
   }
 
   /** Aviso si la última actualización tiene más de 48 horas (SPEC sección 6). */
@@ -438,8 +838,8 @@
     return (!from || day >= from) && (!to || day <= to);
   }
 
-  function matchesFilters(p, f, query, fields) {
-    if (f.savedSearch && p.matched_searches.indexOf(f.savedSearch) < 0) return false;
+  function matchesFilters(p, f, query, fields, customMatches) {
+    if (f.savedSearch && !(customMatches ? customMatches.has(p) : p.matched_searches.indexOf(f.savedSearch) >= 0)) return false;
     if (f.deadlineStatus.indexOf(p.deadline_status) < 0) return false;
     if (f.recordType.indexOf(p.record_type) < 0) return false;
     if (f.department && p.department !== f.department) return false;
@@ -464,14 +864,15 @@
     const f = readFilters();
     const query = M.parseFreeText(f.text, state.config.synonyms, f.useSynonyms);
     const excludeQuery = M.parseExcludeText(f.exclude);
-    const fields = query.tokens.length || excludeQuery.tokens.length ? normalizedFields() : null;
+    const fields = query.tokens.length || excludeQuery.tokens.length ? normalizedFields(state.processes) : null;
+    const customMatches = customDefinition(f.savedSearch) ? customResult(f.savedSearch).matches : null;
     state.filters = f;
     state.query = query;
     state.excludeQuery = excludeQuery;
     const filtered = [];
     let excluded = 0;
     for (const p of state.processes) {
-      if (!matchesFilters(p, f, query, fields)) continue;
+      if (!matchesFilters(p, f, query, fields, customMatches)) continue;
       if (excludeQuery.tokens.length && M.matchExclude(excludeQuery, fields.get(p).slice(0, 2))) {
         excluded++;
         continue;
@@ -484,6 +885,7 @@
     byId("result-list").textContent = "";
     renderSynonymsNote(query, f.useSynonyms);
     renderExcludeNote(excludeQuery, excluded);
+    renderSearchNote(f.savedSearch);
     renderActiveCounts(f, excludeQuery);
     renderMore(false);
   }
@@ -536,7 +938,7 @@
   function describeFilters(f, query, excludeQuery, excludedCount) {
     const labels = state.config.columns.labels;
     const parts = [];
-    if (f.savedSearch) parts.push("Búsqueda guardada: " + state.searchNames.get(f.savedSearch));
+    if (f.savedSearch) parts.push(describeSearch(f.savedSearch));
     if (query.tokens.length) {
       let text = "Texto: «" + f.text.trim() + "»";
       const added = query.tokens.flatMap(function (t) { return t.added; });
@@ -564,6 +966,19 @@
     if (f.publishedFrom || f.publishedTo) parts.push("Publicación: " + rangeText(f.publishedFrom, f.publishedTo));
     if (!parts.length) return null;
     return parts.join("; ") + ". Vigencia recalculada al abrir la página: " + dateTimeFormat.format(new Date(state.loadedAt)) + " (hora de Colombia).";
+  }
+
+  /** Una búsqueda propia se describe completa: el Excel no la trae en otra parte. */
+  function describeSearch(id) {
+    const custom = customDefinition(id);
+    if (!custom) return "Búsqueda guardada: " + state.searchNames.get(id);
+    const parts = ["incluir: " + S.joinList(custom.include)];
+    if (custom.unspsc_prefixes.length) parts.push("códigos UNSPSC: " + custom.unspsc_prefixes.join(", "));
+    if (custom.exclude.length) parts.push("excluir: " + S.joinList(custom.exclude));
+    if (custom.ignore_phrases.length) parts.push("ignorar: " + S.joinList(custom.ignore_phrases));
+    if (!custom.use_synonyms) parts.push("sin sinónimos");
+    else if (custom.synonyms.length) parts.push("sinónimos propios: " + custom.synonyms.map(function (g) { return "(" + S.joinList(g) + ")"; }).join(" "));
+    return "Búsqueda propia: «" + custom.name + "» (" + parts.join("; ") + ")";
   }
 
   function rangeText(from, to) {
