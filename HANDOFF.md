@@ -1,6 +1,6 @@
 # Handoff
 
-Actualizado: 2026-12-30, 20:08 (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: aprobada
+Actualizado: 2026-12-30, 20:11 (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: aprobada
 
 ## Hecho
 
@@ -12,7 +12,7 @@ Actualizado: 2026-12-30, 20:08 (hora de Colombia) · Tarea: 6, versión 0.6, Mis
 - Todo está en GitHub (`main`) y publicado desde `b760753` (ejecución 52845280874). La página pública abrió una vez a 1280 px y la consulta en vivo respondió.
 - El usuario aprobó la tarea 6 el 2026-12-30, después de probar la página pública en su PC (excluir por comas, crear una búsqueda, consulta en vivo y su Excel) y en su celular (enlace compartido y uso general). Todo funcionó.
 - Reporte: `docs/reports/task-06.md`.
-- Solo en el computador: `site/data/` del 2026-12-22 (en `.gitignore`) y siete capturas `task-05-local-*` sin subir.
+- Solo en el computador: `site/data/` del 2026-12-22 (en `.gitignore`). Las siete capturas `task-05-local-*` sin subir se borraron con permiso del usuario; ningún documento las usaba.
 
 ## En curso
 
@@ -20,7 +20,7 @@ Nada.
 
 ## Siguiente paso
 
-La tarea 7 ("Actualizar mi Excel") no tiene archivo en `docs/tasks/` todavía. No empezarla hasta que el usuario lo pida.
+`docs/tasks/task-07.md` ("Actualizar mi Excel") es un **borrador**. El usuario lo revisa con Chat y confirma las decisiones D1 a D9. No empezar la tarea 7 hasta que la apruebe.
 
 ## Decisiones
 
