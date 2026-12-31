@@ -1,15 +1,16 @@
 # Handoff
 
-Actualizado: 2026-12-30, 16:50 (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: por revisar
+Actualizado: 2026-12-30, 20:08 (hora de Colombia) · Tarea: 6, versión 0.6, Mis búsquedas, Compartir y Buscar en todo el SECOP · Estado: aprobada
 
 ## Hecho
 
-- El usuario aprobó la tarea 5 el 2026-12-29, después de probar la página en su celular. No ha probado la página pública en un PC.
+- El usuario aprobó la tarea 5 el 2026-12-29, después de probar la página en su celular.
 - Tarea 6, parte A: exclusión separada por comas (Python, JavaScript y casos comunes), README sin hora fija y acciones de GitHub con Node.js 24. Publicada (ejecución 52841351297).
 - Parte B: Mis búsquedas y Compartir (`site/my-searches.js`, `tests/js/my-searches.test.mjs`, `tests/test_my_searches.py`). Probada en Edge a 360 y 1280 px con el servidor local.
 - Parte C: Buscar en todo el SECOP (`site/live-search.js`, `tests/fixtures/live_cases.json`, `tests/test_live_cases.py`, `tests/js/live-search.test.mjs`). Probada con API simulada y con consultas reales.
 
 - Todo está en GitHub (`main`) y publicado desde `b760753` (ejecución 52845280874). La página pública abrió una vez a 1280 px y la consulta en vivo respondió.
+- El usuario aprobó la tarea 6 el 2026-12-30, después de probar la página pública en su PC (excluir por comas, crear una búsqueda, consulta en vivo y su Excel) y en su celular (enlace compartido y uso general). Todo funcionó.
 - Reporte: `docs/reports/task-06.md`.
 - Solo en el computador: `site/data/` del 2026-12-22 (en `.gitignore`) y siete capturas `task-05-local-*` sin subir.
 
@@ -19,7 +20,7 @@ Nada.
 
 ## Siguiente paso
 
-El usuario revisa la tarea 6. No empezar la tarea 7 ("Actualizar mi Excel") sin su aprobación.
+La tarea 7 ("Actualizar mi Excel") no tiene archivo en `docs/tasks/` todavía. No empezarla hasta que el usuario lo pida.
 
 ## Decisiones
 
